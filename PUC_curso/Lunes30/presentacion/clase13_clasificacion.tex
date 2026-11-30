@@ -124,7 +124,8 @@ Una activación no lineal en la salida no crea, por sí sola, una frontera curva
 \end{frame}
 
 \begin{frame}{Forma de la sigmoide y coste de equivocarse}
-\centering\includegraphics[width=\linewidth,height=4cm,keepaspectratio]{sigmoide_perdida.pdf}\par\medskipaggedright\small Para $y=1$, acercar $p$ a 0 aumenta mucho la pérdida; para $y=0$, ocurre al acercarlo a 1.
+\centering\includegraphics[width=\linewidth,height=4cm,keepaspectratio]{sigmoide_perdida.pdf}\par\medskip
+aggedright\small Para $y=1$, acercar $p$ a 0 aumenta mucho la pérdida; para $y=0$, ocurre al acercarlo a 1.
 \note{}
 \end{frame}
 
@@ -196,7 +197,8 @@ BCE calculada desde los logits: evita evaluar directamente el logaritmo de 0.
 \end{frame}
 
 \begin{frame}{Ejemplo visual: frontera y entrenamiento}
-\centering\includegraphics[width=\linewidth,height=4cm,keepaspectratio]{clasificacion_2.pdf}\par\medskipaggedright\small Ajuste NumPy reproducible sobre datos sintéticos: dos salidas softmax, equivalente a una frontera logística binaria.
+\centering\includegraphics[width=\linewidth,height=4cm,keepaspectratio]{clasificacion_2.pdf}\par\medskip
+aggedright\small Ajuste NumPy reproducible sobre datos sintéticos: dos salidas softmax, equivalente a una frontera logística binaria.
 \note{La figura no es una ejecución del notebook: usa 80 datos sintéticos y 150 pasos de lote completo. Diferenciar equivalencia de la familia de modelos y trayectoria numérica exacta.}
 \end{frame}
 
@@ -275,7 +277,8 @@ W = W - lr * grad
 \end{frame}
 
 \begin{frame}{Regiones de decisión multiclase}
-\centering\includegraphics[width=\linewidth,height=4cm,keepaspectratio]{clasificacion_3.pdf}\par\medskipaggedright\small Las regiones compiten mediante $\arg\max$; la frontera entre dos puntajes afines es lineal.
+\centering\includegraphics[width=\linewidth,height=4cm,keepaspectratio]{clasificacion_3.pdf}\par\medskip
+aggedright\small Las regiones compiten mediante $\arg\max$; la frontera entre dos puntajes afines es lineal.
 \note{Ajuste NumPy generado con el script de figuras, 120 observaciones sintéticas, tres clases; no son resultados del notebook histórico.}
 \end{frame}
 
