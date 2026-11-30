@@ -77,11 +77,15 @@
     {\small\insertdate\par}\vfill
 \end{frame}
 \begin{frame}{Del jueves al lunes: ¿qué cambia al clasificar?}
+\begin{center}
+    \resizebox{0.78\linewidth}{!}{\input{figuras/neurona_recordatorio.tex}}
+\end{center}
 \begin{itemize}
 \item El jueves: $\hat y=\bm w^\top\bm x+b$ predice una cantidad.
 \item Hoy: queremos decidir a qué clase pertenece una observación.
 \item Conservamos pesos, sesgo, pérdida y actualizaciones por gradiente.
-\end{itemize}\begin{caja}[yellowbox]
+\end{itemize}
+\begin{caja}[yellowbox]
 Pregunta inicial: ¿cómo penalizar una clasificación equivocada con mucha confianza?
 \end{caja}
 
@@ -98,63 +102,228 @@ Pregunta inicial: ¿cómo penalizar una clasificación equivocada con mucha conf
 \note{}
 \end{frame}
 
-\section{Clasificación binaria: de un puntaje a una decisión}
-\begin{frame}{Observaciones, entradas y etiquetas}
-\centering
-\begin{tabular}{cccc}\toprule
-Observación & $x_1$ & $x_2$ & $y$\\\midrule
-1 & 0.2 & 1.1 & 0\\2 & 1.4 & 0.3 & 1\\3 & 0.8 & 0.7 & 1\\\bottomrule
-\end{tabular}\par\bigskip
-\raggedright Datos ilustrativos: cada fila tiene dos entradas y una etiqueta conocida.
-\[\bm x\in\R^2,\quad y\in\{0,1\},\quad z=w_1x_1+w_2x_2+b.\]
-El puntaje $z$ puede tomar cualquier valor real; todavía no es una probabilidad.
-\note{}
+\section{Clasificación binaria y multiclase}
+\begin{frame}{De fronteras simples a relaciones más complejas}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \centering
+            \textbf{Una frontera lineal}\par\smallskip
+            \includegraphics[width=\linewidth,height=3.5cm,keepaspectratio]{spam_not_spam.png}
+            \par\smallskip\raggedright\small
+            Spam frente a no spam: en este esquema, una recta separa las dos clases.
+            Podemos usar regresión logística, SVM lineal o KNN.
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \centering
+            \textbf{Una frontera no lineal}\par\smallskip
+            \includegraphics[width=\linewidth,height=3.5cm,keepaspectratio]{not_binary.png}
+            \par\smallskip\raggedright\small
+            Aquí una recta no basta. Una red con capas ocultas y activaciones no lineales puede aprender representaciones para separar las clases.
+        \end{column}
+    \end{columns}
+    \medskip
+    \begin{caja}[yellowbox]
+        \small
+        SVM con kernels y KNN también permiten fronteras no lineales.
+        Las redes neuronales son otra alternativa: aprenden representaciones a partir de los datos.
+    \end{caja}
+    \note{Esta es la diapositiva 5 contando la portada y la portadilla de sección. Las figuras son esquemas, no resultados de entrenamientos. Ambos ejemplos tienen dos clases: no confundir frontera no lineal con clasificación multiclase, pese al nombre not_binary del recurso. La dificultad depende de las variables y su representación: clasificar spam real no siempre admite una frontera lineal. No presentar las redes como la única solución no lineal ni como superiores automáticamente; la elección exige validación. Hoy estudiamos salidas sigmoide y softmax; las capas ocultas del martes permitirán ampliar la capacidad de representación.}
 \end{frame}
 
-\begin{frame}{Sigmoide: convertir el puntaje en probabilidad}
-\[p=\sigma(z)=\frac{1}{1+e^{-z}},\qquad 0<p<1.\]\begin{itemize}
-\item Interpretamos $p$ como una estimación de $P(y=1\mid\bm x)$.
-\item Con umbral $\tau=0.5$: predecimos clase 1 si $p\geq0.5$.
-\item La frontera de decisión cumple $z=0$: sigue siendo lineal.
-\end{itemize}\begin{caja}[greenbox]
-Una activación no lineal en la salida no crea, por sí sola, una frontera curva.
-\end{caja}
+\begin{frame}{Clasificación multiclase: un puntaje por categoría}
+    \centering
+    \begin{tikzpicture}[>=Latex,
+        salida/.style={draw=fondo,rounded corners,fill=fondo!5,
+            text width=27mm,minimum height=9mm,align=center,font=\small}]
+        \node (imagenes) at (-1,0) {\includegraphics[width=4cm,height=3.9cm,keepaspectratio]{gato_perro_avion.png}};
+        \node[draw=fondo,rounded corners,fill=verde!10,
+            text width=23mm,minimum height=17mm,align=center] (red) at (4,0)
+            {Red neuronal};
+        \node[salida] (gato) at (8,1.1) {Score gato: $z_1$};
+        \node[salida] (perro) at (8,0) {Score perro: $z_2$};
+        \node[salida] (avion) at (8,-1.1) {Score avión: $z_3$};
+        \draw[-{Latex[length=3mm,width=2mm]},very thick,shorten <=1mm,shorten >=1mm] (imagenes.east) -- (red.west);
+        \foreach \clase in {gato,perro,avion} {\draw[->,thick] (red.east)--(\clase.west);}
+    \end{tikzpicture}
+    \par\smallskip
+    \begin{caja}[yellowbox]
+        \small\raggedright
+        \textbf{Tres clases excluyentes:} cada imagen recibe una sola categoría.
+        Los scores o \textit{logits} son puntajes reales; todavía no son probabilidades.
+        ¿Cómo convertirlos en probabilidades que sumen uno?
+    \end{caja}
+    \note{La colección ilustra ejemplos del conjunto de datos; la red procesa cada imagen por separado y produce tres puntajes por imagen. No se introducen todas las imágenes juntas para obtener tres puntajes globales. Los scores corresponden a la capa de salida antes de softmax y pueden ser positivos o negativos. Clasificación multiclase significa elegir una categoría entre varias excluyentes. Diferenciar de multietiqueta, donde una imagen podría contener varias categorías simultáneamente. No se está entrenando aquí un modelo de imágenes: es una motivación conceptual para el notebook numérico.}
+\end{frame}
 
-\note{La interpretación probabilística corresponde al modelo de Bernoulli entrenado con BCE; no garantiza calibración perfecta. El umbral puede elegirse con validación según los costes de error.}
+\begin{frame}{Clasificación binaria y multiclase}
+    \centering
+    {\small\textbf{Recordatorio:} $\displaystyle\sigma(z)=\frac{1}{1+e^{-z}}$, con $0<\sigma(z)<1$.}\par\smallskip
+    \begin{columns}[c]
+        \begin{column}{0.75\textwidth}
+            \centering
+            \includegraphics[width=\linewidth,height=2.2cm,keepaspectratio]{perro_binario.png}
+            \par\medskip
+            \includegraphics[width=\linewidth,height=2.2cm,keepaspectratio]{perro_multiclase.png}
+        \end{column}
+        \begin{column}{0.23\textwidth}
+            \centering
+            \includegraphics[width=\linewidth]{sigmoide.pdf}
+            \par\smallskip
+            {\scriptsize $z=0\Rightarrow p=0.5$.\par
+            La sigmoide transforma un puntaje real en un valor entre 0 y 1.}
+        \end{column}
+    \end{columns}
+    \note{Comparar un score y sigmoide con varios scores y softmax. La etiqueta es conocida y no es producida por la red. Los valores de la imagen multiclase son ilustrativos: softmax de (3.2,1.3,0.8) da aproximadamente (0.806,0.121,0.073), no las probabilidades impresas.}
+\end{frame}
+
+\begin{frame}{De scores a probabilidades: sigmoide y softmax}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{caja}[greenbox]
+                \textbf{Clasificación binaria}\par\medskip
+                \small
+                Ejemplo: perro o no perro.\par\medskip
+                \textbf{Salida:} un score $z$.\par\smallskip
+                \textbf{Sigmoide:}
+                \[p=\sigma(z)=\frac{1}{1+e^{-z}}.\]
+                Produce $p$ para la clase 1 y $1-p$ para la clase 0.\par\medskip
+                \textbf{Decisión:} comparar $p$ con un umbral, por ejemplo 0.5.\par\medskip
+            \end{caja}
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \begin{caja}
+                \textbf{Clasificación multiclase}\par\medskip
+                \small
+                Ejemplo: gato, perro o avión.\par\medskip
+                \textbf{Salida:} un score por clase.\par\smallskip
+                \textbf{Softmax:}
+                \[p_k=\frac{e^{z_k}}{\sum_{j=1}^{K}e^{z_j}}.\]
+                Produce probabilidades con $\sum_kp_k=1$.\par\medskip
+                \textbf{Decisión:} elegir la clase de mayor probabilidad.\par\medskip
+            \end{caja}
+        \end{column}
+    \end{columns}
+    \medskip
+    {\small\textbf{Después:} la función de pérdida comparará estas probabilidades con la etiqueta conocida.}
+    \note{Esta diapositiva es el mapa de lo que desarrollaremos: sigmoide y BCE primero; softmax y CE después. No deducir todavía las fórmulas. Las dos configuraciones son elecciones habituales para las tareas de la clase; también se puede formular la clasificación binaria con dos salidas softmax. Activación y pérdida deben elegirse de forma coherente. La pérdida compara la distribución predicha con la etiqueta real y proporciona la señal para aprender.}
+\end{frame}
+
+\begin{frame}{Función de pérdida: entropía cruzada}
+    \begin{center}
+        \includegraphics[width=0.9\linewidth,height=1.75cm,keepaspectratio]{perro_binario.png}
+    \end{center}
+    \begin{columns}[T]
+        \begin{column}{0.55\textwidth}
+            \begin{caja}[yellowbox]
+                \small\textbf{Entropía cruzada binaria (BCE)}
+                \[\ell(y,p)=-y\log p-(1-y)\log(1-p).\]
+                \textbf{Promedio sobre los datos:}
+                \[\mathcal L=\frac1N\sum_{i=1}^N\ell(y_i,p_i).\]
+            \end{caja}
+        \end{column}
+        \begin{column}{0.42\textwidth}
+            \begin{caja}[greenbox]
+                \small\textbf{Ejemplo: etiqueta real $y=1$}
+                \par\smallskip
+                $\ell(1,p)=-\log p$.\par\smallskip
+                \centering
+                \resizebox{!}{1.65cm}{\input{figuras/logaritmo_binario.tex}}
+                \par\smallskip
+                {\scriptsize
+                $p\to0^+\!: -\log p\to+\infty$;
+                $p\to1\!: -\log p\to0$.\par\smallskip
+                $p=0.96\Rightarrow\ell=0.0408$;\quad
+                $p=0.25\Rightarrow\ell=1.3863$.}
+            \end{caja}
+        \end{column}
+    \end{columns}
+    \par\medskip
+    {\small Menor probabilidad para la clase verdadera implica mayor pérdida.}
 \end{frame}
 
 \begin{frame}{Forma de la sigmoide y coste de equivocarse}
 \centering\includegraphics[width=\linewidth,height=4cm,keepaspectratio]{sigmoide_perdida.pdf}\par\medskip
-aggedright\small Para $y=1$, acercar $p$ a 0 aumenta mucho la pérdida; para $y=0$, ocurre al acercarlo a 1.
+\raggedright\small Para $y=1$, acercar $p$ a 0 aumenta mucho la pérdida; para $y=0$, ocurre al acercarlo a 1.
 \note{}
 \end{frame}
 
-\begin{frame}{La pérdida debe corresponder a la tarea}
-
-\begin{caja}[yellowbox]
-\textbf{Entropía cruzada binaria (BCE)}
-\[\ell(y,p)=-y\log p-(1-y)\log(1-p),\qquad
-\mathcal L=\frac1N\sum_i\ell(y_i,p_i).\]
-\end{caja}
-Si $y=1$: $p=0.9\Rightarrow\ell\approx0.105$;
-$p=0.1\Rightarrow\ell\approx2.303$.\par\bigskip
-La exactitud cuenta aciertos; la pérdida también distingue la confianza.
-\actividad{Antes de calcular}{¿Dos modelos con la misma exactitud pueden tener distinta BCE?}
-\note{Usamos logaritmos naturales. Una pérdida baja no sustituye la evaluación con datos nuevos.}
+\begin{frame}{Cross-entropy loss: generalizar la BCE a varias clases}
+    \begin{center}
+        \includegraphics[width=0.94\linewidth,height=1.8cm,keepaspectratio]{perro_multiclase.png}
+    \end{center}
+    \begin{caja}[yellowbox]
+        \small\textbf{Entropía cruzada categórica: una observación, $K$ clases}
+        \[\ell(\bm y,\bm p)=-\sum_{k=1}^{K}y_k\log p_k,
+        \qquad \mathcal L=\frac1N\sum_{i=1}^{N}\ell(\bm y^{(i)},\bm p^{(i)}).\]
+    \end{caja}
+    {\small
+    \textbf{Ejemplo de la figura:} orden (perro, gato, avión),
+    $\bm y=(1,0,0)$ y $\bm p=(0.775,0.116,0.109)$.
+    \[\ell=-\bigl[1\log(0.775)+0\log(0.116)+0\log(0.109)\bigr]
+    =-\log(0.775)\approx0.255.\]
+    \textbf{Conexión con BCE:} para dos clases, las distribuciones
+    $(y,1-y)$ y $(p,1-p)$ dan
+    $\ell=-y\log p-(1-y)\log(1-p)$.\par\smallskip}
 \end{frame}
 
-\begin{frame}{Regla de la cadena: de la pérdida al puntaje}
+\begin{frame}{Actividad: calculen la pérdida multiclase}
+    \begin{center}
+        \includegraphics[width=0.94\linewidth,height=2.4cm,keepaspectratio]{perrro_multiclase2.png}
+    \end{center}
+    \begin{caja}[yellowbox]
+        \textbf{Calculen la entropía cruzada para esta imagen.}\par\medskip
+        $\bm y=(1,0,0)$,\qquad $\bm p=(0.109,0.116,0.775)$.
+        \[\ell(\bm y,\bm p)=-\sum_{k=1}^{3}y_k\log p_k.\]
+    \end{caja}
+    \begin{itemize}
+        \item ¿Qué probabilidad corresponde a la clase verdadera, perro?
+        \item ¿La pérdida es mayor o menor que en el ejemplo anterior, con $p_{\rm perro}=0.775$? Expliquen por qué.
+    \end{itemize}
+    \note{Usar las probabilidades impresas, no recalcular softmax de los logits ilustrativos. La etiqueta verdadera es la primera: ell=-log(0.109), aproximadamente 2.2164, frente a -log(0.775), aproximadamente 0.2549. Dejar que calculen antes de discutir el resultado. El nombre real del recurso es perrro_multiclase2.png.}
+\end{frame}
 
-\[\frac{\partial\ell}{\partial p}=\frac{p-y}{p(1-p)},
-\qquad\frac{\partial p}{\partial z}=p(1-p).\]
-\begin{caja}[greenbox]\centering
-\[\frac{\partial\ell}{\partial z}
-=\frac{\partial\ell}{\partial p}\frac{\partial p}{\partial z}=p-y.\]
-\end{caja}
-\[\nabla_{\bm w}\mathcal L=\frac1N\sum_i(p_i-y_i)\bm x_i,
-\qquad\partial_b\mathcal L=\frac1N\sum_i(p_i-y_i).\]
-El error $p-y$ se combina con cada entrada para ajustar su peso.
-\note{}
+\begin{frame}{Derivada binaria: los pasos del notebook}
+    \small
+    Integramos el sesgo: $\tilde{\bm x}=(1,x_1,\ldots,x_d)^\top$,
+    $\bm w=(b,w_1,\ldots,w_d)^\top$.
+    Usamos $a=\bm w^\top\tilde{\bm x}$ y $\hat y=\sigma(a)$.
+    \[\frac{\partial\ell}{\partial\bm w}
+    =\frac{\partial\ell}{\partial\hat y}
+    \frac{\partial\hat y}{\partial a}
+    \frac{\partial a}{\partial\bm w}.\]
+    \begin{align*}
+        \frac{\partial a}{\partial\bm w}&=\tilde{\bm x},\\
+        \frac{\partial\hat y}{\partial a}
+            &=\frac{e^{-a}}{(1+e^{-a})^2}=\hat y(1-\hat y),\\
+        \frac{\partial\ell}{\partial\hat y}
+            &=\frac{\hat y-y}{\hat y(1-\hat y)}.
+    \end{align*}
+    \begin{caja}[greenbox]
+        \centering
+        $\displaystyle\frac{\partial\ell}{\partial\bm w}
+        =\frac{\hat y-y}{\hat y(1-\hat y)}\,
+        \hat y(1-\hat y)\,\tilde{\bm x}
+        =(\hat y-y)\tilde{\bm x}.$
+    \end{caja}
+    \note{Reproduce la cadena y las derivadas de la celda 8 de 13-1. Se usa ell para una observación y se reserva el factor 1/N para el promedio de la siguiente diapositiva; el Markdown original omite a veces la suma sobre observaciones. La columna inicial de unos convierte el sesgo en el primer peso. La notación a y y_hat coincide con el notebook; a corresponde al logit z de las diapositivas anteriores.}
+\end{frame}
+
+\begin{frame}[fragile]{Del gradiente binario al código del notebook}
+    \small Para $N$ observaciones:
+    \[L=\frac1N\sum_i\ell_i,\qquad
+    \nabla_{\bm w}L=\frac1N\sum_i(\hat y_i-y_i)\tilde{\bm x}_i
+    =\frac1N\tilde X^\top(\hat{\bm y}-\bm y).\]
+    \begin{lstlisting}
+X = np.c_[np.ones(len(X)), X]  # Agregar sesgo
+y_hat = self(X)
+dLdw = np.dot(X.T, (y_hat - y)) / len(X)
+self.w -= lr * dLdw
+    \end{lstlisting}
+    \begin{caja}[greenbox]
+        \small $\tilde X$: $N\times(d+1)$; gradiente: $d+1$ componentes.
+        La primera actualiza el sesgo; las restantes, los pesos de las entradas.
+    \end{caja}
+    \note{Fragmentos de la celda 10 de 13-1. La columna de unos se añade una sola vez antes del bucle; las otras tres líneas se ejecutan dentro de cada época. En el código X ya es la matriz aumentada que llamamos tilde X en las fórmulas.}
 \end{frame}
 
 \begin{frame}{Un paso a mano: comprobar la dirección}
@@ -171,110 +340,58 @@ w_{\rm nuevo}&=0.1,&b_{\rm nuevo}&=0.05.
 \note{}
 \end{frame}
 
-\begin{frame}{Notebook binario: dónde mirar}
-\begin{itemize}
-\item \texttt{13-1-Perceptron-Sigmoide.ipynb}: 100 datos, dos variables, dos centros.
-\item Celdas 7 y 10: datos y clase de Python; celda 12: entrenamiento.
-\item El sesgo se integra añadiendo una columna de unos: $\tilde X=[\bm1,X]$.
-\item El primer peso es el sesgo; el resto multiplica las entradas.
-\end{itemize}
-\note{Numeración posicional de celdas desde 1 en el archivo original. Entrenar desde el comienzo; las dos clases Perceptron de los dos notebooks no son la misma implementación.}
-\end{frame}
-
-\begin{frame}[fragile]{Una implementación numéricamente estable}
-\begin{lstlisting}
-z = X_bias @ w
-p = 1 / (1 + np.exp(-np.clip(z, -500, 500)))
-loss = np.mean(np.logaddexp(0, z) - y * z)
-grad = X_bias.T @ (p - y) / len(y)
-w = w - lr * grad
-\end{lstlisting}
-\begin{caja}[greenbox]
-BCE calculada desde los logits: evita evaluar directamente el logaritmo de 0.
-\end{caja}
-
-\note{Adaptación propuesta a la celda 10, no modificación del original. X_bias contiene los unos. Para rangos extremos puede emplearse una sigmoide estable por ramas. El recorte de aquí evita overflow para rangos habituales de la demostración.}
-\end{frame}
 
 \begin{frame}{Ejemplo visual: frontera y entrenamiento}
 \centering\includegraphics[width=\linewidth,height=4cm,keepaspectratio]{clasificacion_2.pdf}\par\medskip
-aggedright\small Ajuste NumPy reproducible sobre datos sintéticos: dos salidas softmax, equivalente a una frontera logística binaria.
+\raggedright\small Ajuste NumPy reproducible sobre datos sintéticos: dos salidas softmax, equivalente a una frontera logística binaria.
 \note{La figura no es una ejecución del notebook: usa 80 datos sintéticos y 150 pasos de lote completo. Diferenciar equivalencia de la familia de modelos y trayectoria numérica exacta.}
 \end{frame}
 
-\begin{frame}{Actividad: cambiar una sola decisión}
-\begin{itemize}
-\item Conservar datos e inicialización; comparar $\eta=0.1,0.01,0.001$.
-\item Registrar pérdida final y exactitud usando umbral 0.5.
-\item Aumentar la dispersión de los datos y observar el solapamiento.
-\end{itemize}
-\note{En el notebook original la pérdida se guarda antes del paso y el peso después. Para una animación sincronizada, registrar ambos antes o ambos después. No atribuir pérdida y frontera de un frame a los mismos parámetros sin corregir ese desfase.}
-\end{frame}
-
-\section{Varias clases: una salida que compite}
-\begin{frame}{Tres clases mutuamente excluyentes}
-
-Ejemplo: asignar una observación a una de tres categorías.
-\[\bm z=W^\top\bm x+\bm b,\quad
-\bm x\in\R^d,\ W\in\R^{d\times K},\ \bm b\in\R^K.\]
-\begin{caja}\textbf{Un puntaje por clase.}
-Cada columna de $W$ tiene los pesos de una clase; cada clase tiene su sesgo.\end{caja}
-Para $d=2$, $K=3$: hay $2\times3+3=9$ parámetros.
-\actividad{Predice}{Si los puntajes son $(2,1,0)$, ¿qué clase debería tener mayor probabilidad?}
-\note{}
-\end{frame}
-
-\begin{frame}{Softmax: probabilidades que suman uno}
-
-\[p_k=\frac{e^{z_k}}{\sum_{j=1}^K e^{z_j}},\quad
-\sum_kp_k=1,\quad\hat c=\arg\max_kp_k.\]
-\[\bm z=(2,1,0)\quad\Longrightarrow\quad
-\bm p\approx(0.665,0.245,0.090).\]
-\begin{caja}[yellowbox]
-Softmax acopla las salidas: cambiar un puntaje modifica todas las probabilidades.
-\end{caja}
-Se usa para clases excluyentes; varias etiquetas simultáneas requieren otro planteamiento.
-\note{}
-\end{frame}
-
-\begin{frame}{La etiqueta y su pérdida multiclase}
-
-Para la clase verdadera 1 (índices 0, 1, 2): $\bm y=(0,1,0)$.
-\[\ell(\bm y,\bm p)=-\sum_k y_k\log p_k=-\log p_1.\]
-Con $\bm p=(0.665,0.245,0.090)$, $\ell\approx1.407$.
-\par\bigskip
-\textbf{One-hot:} vector con un 1 en la clase verdadera.
-\par\medskip
-\textbf{Etiqueta entera:} índice de clase; puede usarse con una pérdida categórica dispersa.
-\actividad{Interpreta}{¿Qué probabilidad debe aumentar para reducir esta pérdida?}
-\note{}
-\end{frame}
 
 \begin{frame}{Gradiente de softmax con entropía cruzada}
-
-\[\frac{\partial p_j}{\partial z_k}=p_j(\delta_{jk}-p_k),
-\qquad \frac{\partial\ell}{\partial z_k}=p_k-y_k.\]
-Con matrices por filas: $X\in\R^{N\times d}$, $P,Y\in\R^{N\times K}$.
-\[\nabla_W\mathcal L=\frac1N X^\top(P-Y),\qquad
-\nabla_{\bm b}\mathcal L=\frac1N\sum_i(P_i-Y_i).\]
-\begin{caja}[greenbox]La estructura sigue siendo: error de salida, entradas y actualización.\end{caja}
-\note{Mostrar la derivada de softmax como Jacobiano, no como K sigmoides independientes. En la fórmula de sesgo el resultado se interpreta como vector de K componentes.}
+    \small Como en el notebook: $a_k=\bm w_k^\top\tilde{\bm x}$,
+    $\hat y_j=\sigma_j(\bm a)$ y $\ell=-\sum_jy_j\log\hat y_j$.
+    \[\frac{\partial\ell}{\partial\bm w_k}
+    =\sum_{j=1}^K\frac{\partial\ell}{\partial\hat y_j}
+    \frac{\partial\hat y_j}{\partial a_k}
+    \frac{\partial a_k}{\partial\bm w_k}.\]
+    \[\frac{\partial a_k}{\partial\bm w_k}=\tilde{\bm x},\qquad
+    \frac{\partial\hat y_j}{\partial a_k}
+    =\hat y_j(\delta_{jk}-\hat y_k),\qquad
+    \frac{\partial\ell}{\partial\hat y_j}=-\frac{y_j}{\hat y_j}.\]
+    \begin{align*}
+        \frac{\partial\ell}{\partial\bm w_k}
+        &=-\sum_jy_j(\delta_{jk}-\hat y_k)\tilde{\bm x}\\
+        &=\left(-y_k+\hat y_k\underbrace{\sum_jy_j}_{1}\right)\tilde{\bm x}
+        =(\hat y_k-y_k)\tilde{\bm x}.
+    \end{align*}
+    \begin{caja}[greenbox]\small
+        $\delta_{jk}=1$ si $j=k$, y 0 en otro caso.
+        La suma aparece porque softmax relaciona todas las salidas.
+    \end{caja}
+    \note{Pasos de la celda 8 de 13-2. El Jacobiano puede escribirse equivalentemente como y_hat_k(delta_jk-y_hat_j). La etiqueta es one-hot y suma uno. Se distingue ell individual de L promedio para mantener consistente el factor 1/N. Cada vector w_k incluye el sesgo de su clase.}
 \end{frame}
 
-\begin{frame}[fragile]{Notebook multiclase: seguir las dimensiones}
-\begin{lstlisting}
-# X_bias: (N, d+1); W: (d+1, K)
-z = X_bias @ W
-z = z - z.max(axis=1, keepdims=True)
-p = np.exp(z)
-p = p / p.sum(axis=1, keepdims=True)
-Y = np.eye(K)[y]
-grad = X_bias.T @ (p - Y) / len(y)
-W = W - lr * grad
-\end{lstlisting}
-
-\note{13-2-Perceptron-Multiclase.ipynb: celdas 7, 10 y 12. La sustracción del máximo mejora estabilidad sin alterar las probabilidades. Aquí W incluye el sesgo como primera fila.}
+\begin{frame}[fragile]{Del gradiente multiclase al código del notebook}
+    \small Promediamos las observaciones para cada clase:
+    \[\frac{\partial L}{\partial\bm w_k}
+    =\frac1N\sum_i(\hat y_k^{(i)}-y_k^{(i)})\tilde{\bm x}^{(i)},
+    \qquad\nabla_WL=\frac1N\tilde X^\top(\hat Y-Y).\]
+    \begin{lstlisting}
+X = np.c_[np.ones(len(X)), X]  # Antes del bucle
+y_hat = self(X)
+y_one_hot = np.zeros_like(y_hat)
+y_one_hot[np.arange(len(y)), y] = 1
+dLdw = np.dot(X.T, y_hat - y_one_hot) / len(y)
+self.w -= lr * dLdw
+    \end{lstlisting}
+    \begin{caja}[greenbox]\small
+        $\tilde X$: $N\times(d+1)$; $\hat Y,Y$: $N\times K$;
+        pesos y gradiente: $(d+1)\times K$. La primera fila contiene los sesgos.
+    \end{caja}
+    \note{Fragmentos de la celda 10 de 13-2. Solo la primera línea está fuera del bucle; las demás corresponden a una época. La matriz self.w contiene los pesos de todas las clases. No se realiza una actualización adicional y separada del sesgo.}
 \end{frame}
+
 
 \begin{frame}{Regiones de decisión multiclase}
 \centering\includegraphics[width=\linewidth,height=4cm,keepaspectratio]{clasificacion_3.pdf}\par\medskip

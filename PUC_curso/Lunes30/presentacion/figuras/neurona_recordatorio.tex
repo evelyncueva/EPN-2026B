@@ -1,0 +1,19 @@
+% Mismo esquema de la clase del jueves 26.
+\begin{tikzpicture}[scale=0.82,transform shape,>=Latex,every node/.style={font=\small},
+    entrada/.style={circle,draw=fondo,minimum size=8mm},
+    operacion/.style={draw=fondo,rounded corners,fill=fondo!5,minimum height=12mm}]
+    \node[entrada] (x1) at (0,1.1) {$x_1$};
+    \node at (0,0) {$\vdots$};
+    \node[entrada] (xd) at (0,-1.1) {$x_d$};
+    \node[operacion,minimum width=25mm] (sum) at (3.2,0) {$z=\sum_j w_jx_j+b$};
+    \node[operacion,minimum width=18mm] (act) at (6.4,0) {$\sigma(z)$};
+    \node (out) at (8.5,0) {$\hat y$};
+    \node[draw=verde,rounded corners] (bias) at (3.2,1.6) {sesgo $b$};
+    \draw[->] (x1) -- node[above,sloped] {$w_1$} (sum);
+    \draw[->] (xd) -- node[below,sloped] {$w_d$} (sum);
+    \draw[->,verde] (bias) -- (sum);
+    \node[below=3mm of sum] {combinación};
+    \node[below=3mm of act] {activación};
+    \draw[->] (sum) -- (act);
+    \draw[->] (act) -- node[above] {salida} (out);
+\end{tikzpicture}
