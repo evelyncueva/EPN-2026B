@@ -1,17 +1,18 @@
 # Clase 14: perceptrón multicapa
 
-Fuente: `clase14_multicapa.tex`. Mantiene el estilo de la clase del jueves; no se compiló.
+Proyectar `clase14_multicapa.pdf`. La fuente editable es `clase14_multicapa.tex`.
 
 ## Propósito y secuencia
 
 Según `../Clase14.pdf`, explicar la arquitectura MLP y aplicarla a regresión, clasificación binaria, multiclase y un caso práctico.
 
-1. Mostrar círculos concéntricos: una frontera lineal no basta.
+1. Recuperar la parábola del jueves y el umbral de la sigmoide del lunes. Pedir que dibujen una frontera para los círculos concéntricos.
 2. Dibujar capas y distinguir suma dentro de la neurona y composición entre capas.
 3. Demostrar que capas afines sin activaciones no lineales colapsan en un modelo afín.
-4. Interpretar bisagras ReLU, contar parámetros y conectar con Keras.
+4. Construir la frontera en rombo con cuatro ReLU. En el punto A, el puntaje es 0.25 (interior). En B, es −0.5 (exterior). Retomar la parábola para interpretar las bisagras en una dimensión. Contar parámetros antes de pasar a Keras.
 5. Comparar las tres configuraciones de salida y recorrer los notebooks.
 6. Trabajar el caso Pokémon separando datos antes del escalado.
+7. Usar las curvas ilustrativas para discutir sobreajuste. Pedir una justificación de la elección entre dos capas de 100 neuronas y cuatro de 50. Comparar pérdida de validación con la misma partición y registrar el coste de entrenar ambos modelos.
 
 Distribución orientativa: 35% arquitectura, 35% aplicaciones y 30% caso práctico y evaluación. Si falta tiempo, conservar regresión y círculos como demostraciones centrales; dejar multiclase como comparación guiada.
 
@@ -39,4 +40,4 @@ Las figuras `relu_cuadrado` y `circulos` son ilustraciones construidas, no ajust
 
 Compilar desde esta carpeta: `pdflatex -interaction=nonstopmode -halt-on-error clase14_multicapa.tex`, dos pasadas. No se ejecutaron TensorFlow ni los notebooks; revisar diseño y comportamiento en el entorno de clase antes de usarlos.
 
-Para el miércoles: video de retropropagación indicado en el aula virtual por la guía. Pregunta puente: ¿cómo calcular las 183 derivadas sin perturbar cada peso por separado?
+La última diapositiva enlaza la tarea `07-Perceptron.ipynb` y el video de retropropagación indicados en `Clase14.pdf`. La entrega del cuaderno resuelto se realiza en el aula virtual. Retomar el miércoles la pregunta sobre cómo calcular las 183 derivadas sin perturbar cada peso por separado.
