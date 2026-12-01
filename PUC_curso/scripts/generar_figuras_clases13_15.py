@@ -63,19 +63,23 @@ def clasificacion(k):
     guardar(fig, "Lunes30", f"clasificacion_{k}")
 
 
-def main():
+def generar_sigmoide_perdida():
     z = np.linspace(-6, 6, 400)
     fig, axes = plt.subplots(1, 2, figsize=(10, 3.4), layout="constrained")
     axes[0].plot(z, 1 / (1 + np.exp(-z)), color=VERDE)
     axes[0].axhline(0.5, color=NARANJA, linestyle="--")
     axes[0].axvline(0, color=AZUL, linestyle=":")
-    axes[0].set(xlabel="Combinación z", ylabel="p = sigmoide(z)", title="De puntaje a probabilidad")
+    axes[0].set(xlabel="Combinación z", ylabel=r"$\hat y = \sigma(z)$", title="De puntaje a probabilidad")
     p = np.linspace(0.001, 0.999, 400)
     axes[1].plot(p, -np.log(p), color=VERDE, label="Etiqueta y = 1")
     axes[1].plot(p, -np.log(1 - p), color=NARANJA, label="Etiqueta y = 0")
-    axes[1].set(xlabel="Probabilidad predicha p", ylabel="Pérdida por observación", title="Equivocarse con confianza cuesta más")
+    axes[1].set(xlabel=r"Probabilidad predicha $\hat y$", ylabel="Pérdida por observación", title="Equivocarse con confianza cuesta más")
     axes[1].legend()
     guardar(fig, "Lunes30", "sigmoide_perdida")
+
+
+def main():
+    generar_sigmoide_perdida()
     clasificacion(2)
     clasificacion(3)
 

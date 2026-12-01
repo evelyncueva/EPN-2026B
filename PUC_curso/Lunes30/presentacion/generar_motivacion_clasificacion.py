@@ -56,8 +56,8 @@ def main():
         for y in ys:
             ax.add_patch(Circle((xpos, y), 0.11, facecolor="white", edgecolor=VERDE, zorder=4))
     caja(5, 1.35, "Puntaje (logit)", "$z=3.2$", "#e5edf5")
-    caja(6.9, 2.75, "Activación sigmoide", r"$p=\frac{1}{1+e^{-z}}$", "#f7f1cb")
-    caja(10.2, 1.85, "Probabilidad", "$p=0.961$", "#dceee8")
+    caja(6.9, 2.75, "Activación sigmoide", r"$\hat y=\frac{1}{1+e^{-z}}$", "#f7f1cb")
+    caja(10.2, 1.85, "Probabilidad", r"$\hat y=0.961$", "#dceee8")
     caja(13, 1.65, "Etiqueta real", "$y=1$\n(perro)", "#f7e3da")
     for inicio, fin in [(2, 2.55), (4.45, 5), (6.35, 6.9), (9.65, 10.2)]:
         flecha((inicio + 0.07, 2.93), (fin - 0.07, 2.93))
@@ -66,11 +66,11 @@ def main():
         boxstyle="round,pad=0.03,rounding_size=0.08",
         facecolor="#f7f1cb", edgecolor=NARANJA))
     texto(11.725, 0.85, "Comparar predicción y etiqueta: BCE", fontweight="bold")
-    texto(11.725, 0.45, r"$\ell(1,p)=-\log(p)\approx 0.040$")
+    texto(11.725, 0.45, r"$\ell(1,\hat y)=-\log(\hat y)\approx 0.040$")
     flecha((11.125, 2), (10.8, 1.25), NARANJA)
     flecha((13.825, 1.55), (13.1, 1.25), NARANJA)
     texto(4.15, 0.95, "¿Qué ocurre si la red se equivoca con confianza?", fontweight="bold")
-    texto(4.15, 0.43, r"Mismo perro: $p=0.039\;\Rightarrow\;\ell\approx3.24$")
+    texto(4.15, 0.43, r"Mismo perro: $\hat y=0.039\;\Rightarrow\;\ell\approx3.24$")
     texto(7.3, -0.16, "Entrenar: ajustar pesos y sesgos para reducir la pérdida.", fontweight="bold")
     p = 1 / (1 + np.exp(-3.2))
     assert np.isclose(-np.log(p), 0.0399533)

@@ -157,7 +157,8 @@ Pregunta inicial: ¿cómo penalizar una clasificación equivocada con mucha conf
 
 \begin{frame}{Clasificación binaria y multiclase}
     \centering
-    {\small\textbf{Recordatorio:} $\displaystyle\sigma(z)=\frac{1}{1+e^{-z}}$, con $0<\sigma(z)<1$.}\par\smallskip
+    {\small\textbf{Recordatorio:} $\displaystyle\hat y=\sigma(z)=\frac{1}{1+e^{-z}}$, con $0<\hat y<1$.}\par
+    {\scriptsize En las imágenes de referencia, la probabilidad indicada como $p$ corresponde a nuestra $\hat y$.}\par\smallskip
     \begin{columns}[c]
         \begin{column}{0.75\textwidth}
             \centering
@@ -169,7 +170,7 @@ Pregunta inicial: ¿cómo penalizar una clasificación equivocada con mucha conf
             \centering
             \includegraphics[width=\linewidth]{sigmoide.pdf}
             \par\smallskip
-            {\scriptsize $z=0\Rightarrow p=0.5$.\par
+            {\scriptsize $z=0\Rightarrow \hat y=0.5$.\par
             La sigmoide transforma un puntaje real en un valor entre 0 y 1.}
         \end{column}
     \end{columns}
@@ -185,9 +186,9 @@ Pregunta inicial: ¿cómo penalizar una clasificación equivocada con mucha conf
                 Ejemplo: perro o no perro.\par\medskip
                 \textbf{Salida:} un score $z$.\par\smallskip
                 \textbf{Sigmoide:}
-                \[p=\sigma(z)=\frac{1}{1+e^{-z}}.\]
-                Produce $p$ para la clase 1 y $1-p$ para la clase 0.\par\medskip
-                \textbf{Decisión:} comparar $p$ con un umbral, por ejemplo 0.5.\par\medskip
+                \[\hat y=\sigma(z)=\frac{1}{1+e^{-z}}.\]
+                Produce $\hat y$ para la clase 1 y $1-\hat y$ para la clase 0.\par\medskip
+                \textbf{Decisión:} comparar $\hat y$ con un umbral, por ejemplo 0.5.\par\medskip
             \end{caja}
         \end{column}
         \begin{column}{0.48\textwidth}
@@ -197,8 +198,8 @@ Pregunta inicial: ¿cómo penalizar una clasificación equivocada con mucha conf
                 Ejemplo: gato, perro o avión.\par\medskip
                 \textbf{Salida:} un score por clase.\par\smallskip
                 \textbf{Softmax:}
-                \[p_k=\frac{e^{z_k}}{\sum_{j=1}^{K}e^{z_j}}.\]
-                Produce probabilidades con $\sum_kp_k=1$.\par\medskip
+                \[\hat y_k=\frac{e^{z_k}}{\sum_{j=1}^{K}e^{z_j}}.\]
+                Produce probabilidades con $\sum_k\hat y_k=1$.\par\medskip
                 \textbf{Decisión:} elegir la clase de mayor probabilidad.\par\medskip
             \end{caja}
         \end{column}
@@ -216,24 +217,24 @@ Pregunta inicial: ¿cómo penalizar una clasificación equivocada con mucha conf
         \begin{column}{0.55\textwidth}
             \begin{caja}[yellowbox]
                 \small\textbf{Entropía cruzada binaria (BCE)}
-                \[\ell(y,p)=-y\log p-(1-y)\log(1-p).\]
+                \[\ell(y,\hat y)=-y\log \hat y-(1-y)\log(1-\hat y).\]
                 \textbf{Promedio sobre los datos:}
-                \[\mathcal L=\frac1N\sum_{i=1}^N\ell(y_i,p_i).\]
+                \[\mathcal L=\frac1N\sum_{i=1}^N\ell(y_i,\hat y_i).\]
             \end{caja}
         \end{column}
         \begin{column}{0.42\textwidth}
             \begin{caja}[greenbox]
                 \small\textbf{Ejemplo: etiqueta real $y=1$}
                 \par\smallskip
-                $\ell(1,p)=-\log p$.\par\smallskip
+                $\ell(1,\hat y)=-\log \hat y$.\par\smallskip
                 \centering
                 \resizebox{!}{1.65cm}{\input{figuras/logaritmo_binario.tex}}
                 \par\smallskip
                 {\scriptsize
-                $p\to0^+\!: -\log p\to+\infty$;
-                $p\to1\!: -\log p\to0$.\par\smallskip
-                $p=0.96\Rightarrow\ell=0.0408$;\quad
-                $p=0.25\Rightarrow\ell=1.3863$.}
+                $\hat y\to0^+\!: -\log \hat y\to+\infty$;
+                $\hat y\to1\!: -\log \hat y\to0$.\par\smallskip
+                $\hat y=0.96\Rightarrow\ell=0.0408$;\quad
+                $\hat y=0.25\Rightarrow\ell=1.3863$.}
             \end{caja}
         \end{column}
     \end{columns}
@@ -243,7 +244,7 @@ Pregunta inicial: ¿cómo penalizar una clasificación equivocada con mucha conf
 
 \begin{frame}{Forma de la sigmoide y coste de equivocarse}
 \centering\includegraphics[width=\linewidth,height=4cm,keepaspectratio]{sigmoide_perdida.pdf}\par\medskip
-\raggedright\small Para $y=1$, acercar $p$ a 0 aumenta mucho la pérdida; para $y=0$, ocurre al acercarlo a 1.
+\raggedright\small Para $y=1$, acercar $\hat y$ a 0 aumenta mucho la pérdida; para $y=0$, ocurre al acercarlo a 1.
 \note{}
 \end{frame}
 
@@ -253,17 +254,17 @@ Pregunta inicial: ¿cómo penalizar una clasificación equivocada con mucha conf
     \end{center}
     \begin{caja}[yellowbox]
         \small\textbf{Entropía cruzada categórica: una observación, $K$ clases}
-        \[\ell(\bm y,\bm p)=-\sum_{k=1}^{K}y_k\log p_k,
-        \qquad \mathcal L=\frac1N\sum_{i=1}^{N}\ell(\bm y^{(i)},\bm p^{(i)}).\]
+        \[\ell(\bm y,\hat{\bm y})=-\sum_{k=1}^{K}y_k\log \hat y_k,
+        \qquad \mathcal L=\frac1N\sum_{i=1}^{N}\ell(\bm y^{(i)},\hat{\bm y}^{(i)}).\]
     \end{caja}
     {\small
     \textbf{Ejemplo de la figura:} orden (perro, gato, avión),
-    $\bm y=(1,0,0)$ y $\bm p=(0.775,0.116,0.109)$.
+    $\bm y=(1,0,0)$ y $\hat{\bm y}=(0.775,0.116,0.109)$.
     \[\ell=-\bigl[1\log(0.775)+0\log(0.116)+0\log(0.109)\bigr]
     =-\log(0.775)\approx0.255.\]
     \textbf{Conexión con BCE:} para dos clases, las distribuciones
-    $(y,1-y)$ y $(p,1-p)$ dan
-    $\ell=-y\log p-(1-y)\log(1-p)$.\par\smallskip}
+    $(y,1-y)$ y $(\hat y,1-\hat y)$ dan
+    $\ell=-y\log \hat y-(1-y)\log(1-\hat y)$.\par\smallskip}
 \end{frame}
 
 \begin{frame}{Actividad: calculen la pérdida multiclase}
@@ -272,12 +273,12 @@ Pregunta inicial: ¿cómo penalizar una clasificación equivocada con mucha conf
     \end{center}
     \begin{caja}[yellowbox]
         \textbf{Calculen la entropía cruzada para esta imagen.}\par\medskip
-        $\bm y=(1,0,0)$,\qquad $\bm p=(0.109,0.116,0.775)$.
-        \[\ell(\bm y,\bm p)=-\sum_{k=1}^{3}y_k\log p_k.\]
+        $\bm y=(1,0,0)$,\qquad $\hat{\bm y}=(0.109,0.116,0.775)$.
+        \[\ell(\bm y,\hat{\bm y})=-\sum_{k=1}^{3}y_k\log \hat y_k.\]
     \end{caja}
     \begin{itemize}
         \item ¿Qué probabilidad corresponde a la clase verdadera, perro?
-        \item ¿La pérdida es mayor o menor que en el ejemplo anterior, con $p_{\rm perro}=0.775$? Expliquen por qué.
+        \item ¿La pérdida es mayor o menor que en el ejemplo anterior, con $\hat y_{\rm perro}=0.775$? Expliquen por qué.
     \end{itemize}
     \note{Usar las probabilidades impresas, no recalcular softmax de los logits ilustrativos. La etiqueta verdadera es la primera: ell=-log(0.109), aproximadamente 2.2164, frente a -log(0.775), aproximadamente 0.2549. Dejar que calculen antes de discutir el resultado. El nombre real del recurso es perrro_multiclase2.png.}
 \end{frame}
@@ -330,11 +331,11 @@ self.w -= lr * dLdw
 
 Un dato: $x=2$, $y=1$. Inicio: $w=0$, $b=0$; $\eta=0.1$.
 \begin{align*}
-z&=0,&p&=0.5,&\ell&=\log2\approx0.693,\\
+z&=0,&\hat y&=0.5,&\ell&=\log2\approx0.693,\\
 \partial_w\ell&=(0.5-1)2=-1,&\partial_b\ell&=-0.5,\\
 w_{\rm nuevo}&=0.1,&b_{\rm nuevo}&=0.05.
 \end{align*}
-\[z_{\rm nuevo}=0.25,\quad p_{\rm nuevo}\approx0.562,
+\[z_{\rm nuevo}=0.25,\quad \hat y_{\rm nuevo}\approx0.562,
 \quad\ell_{\rm nueva}\approx0.576.\]
 \actividad{Interpreta}{La etiqueta es 1: ¿por qué era razonable aumentar la probabilidad?}
 \note{}
@@ -395,7 +396,7 @@ self.w -= lr * dLdw
 
 \begin{frame}{Regiones de decisión multiclase}
 \centering\includegraphics[width=\linewidth,height=4cm,keepaspectratio]{clasificacion_3.pdf}\par\medskip
-aggedright\small Las regiones compiten mediante $\arg\max$; la frontera entre dos puntajes afines es lineal.
+\raggedright\small Las regiones compiten mediante $\arg\max$; la frontera entre dos puntajes afines es lineal.
 \note{Ajuste NumPy generado con el script de figuras, 120 observaciones sintéticas, tres clases; no son resultados del notebook histórico.}
 \end{frame}
 
@@ -414,7 +415,7 @@ $K$ clases excluyentes & Softmax & CE categórica & $\arg\max$\\\bottomrule
 \begin{frame}{Resumen y puente al martes}
 \begin{itemize}
 \item La activación de salida y la pérdida dependen de la tarea.
-\item Con sigmoide+BCE y softmax+CE, el gradiente respecto al puntaje es $p-y$.
+\item Con sigmoide+BCE y softmax+CE, el gradiente respecto al puntaje es $\hat y-y$.
 \item Una sola transformación afín mantiene fronteras lineales.
 \item El martes: capas ocultas y activaciones no lineales para representar fronteras curvas.
 \end{itemize}

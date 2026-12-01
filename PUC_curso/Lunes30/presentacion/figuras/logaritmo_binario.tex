@@ -1,14 +1,14 @@
-% Logaritmo natural: dominio abierto en cero, valor cero en p=1.
+% Logaritmo natural: dominio abierto en cero, valor cero en \hat y=1.
 \begin{tikzpicture}[x=4cm,y=0.22cm,>=Latex,font=\scriptsize]
     \draw[->,fondo!65] (0,-4.8)--(0,5.1);
-    \draw[->,fondo!65] (0,0)--(1.08,0) node[right] {$p$};
+    \draw[->,fondo!65] (0,0)--(1.08,0) node[right] {$\hat y$};
     \draw[dashed,fondo!30] (1,-4.5)--(1,4.5);
     \draw[thick,verde,domain=0.01:1,samples=100,smooth]
         plot (\x,{ln(\x)});
     \draw[thick,naranja,domain=0.01:1,samples=100,smooth]
         plot (\x,{-ln(\x)});
-    \node[text=naranja,anchor=west] at (0.28,3.7) {$-\log(p)$};
-    \node[text=verde,anchor=west] at (0.28,-3.7) {$\log(p)$};
+    \node[text=naranja,anchor=west] at (0.28,3.7) {$-\log(\hat y)$};
+    \node[text=verde,anchor=west] at (0.28,-3.7) {$\log(\hat y)$};
     \node[below left] at (0,0) {$0$};
     \node[below right] at (1,0) {$1$};
     \draw[->,naranja] (0.04,3.6)--(0.012,4.9);
