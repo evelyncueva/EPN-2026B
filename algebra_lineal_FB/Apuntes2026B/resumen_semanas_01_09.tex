@@ -1,0 +1,145 @@
+﻿\documentclass[8pt,a4paper,landscape]{extarticle}
+\usepackage[T1]{fontenc}
+\usepackage[margin=11mm]{geometry}
+\usepackage{amsmath,amssymb,multicol,xcolor,tikz}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\columnsep}{6mm}
+\setlength{\columnseprule}{.2pt}
+\newcommand{\bloque}[3]{\par\smallskip{\color{#1}\bfseries #2}\nobreak\par\nobreak #3\par}
+\newcommand{\df}[2]{\bloque{blue!65!black}{Definición · #1}{#2}}
+\newcommand{\te}[2]{\bloque{green!40!black}{Teorema · #1}{#2}}
+\newcommand{\pr}[2]{\bloque{violet}{Proposición · #1}{#2}}
+\newcommand{\ob}[2]{\bloque{orange!65!black}{Observación · #1}{#2}}
+\newcommand{\R}{\mathbb R}
+\usepackage{enumitem}
+\setlist[itemize]{leftmargin=1em,nosep}
+\newcommand{\tema}[1]{\par\medskip{\large\bfseries #1}\par\nobreak}
+\begin{document}
+{\Large\bfseries Álgebra Lineal}\hfill Escuela Politécnica Nacional · 2026B\par
+Resultados esenciales hasta la semana 9. Escalares en $\R$.
+\begin{multicols}{4}
+\raggedcolumns
+\tema{Matrices}
+\df{Entradas}{En $A=(a_{ij})$ de tamaño $m\times n$, $i$ indica la fila y $j$ la columna. Dos matrices son iguales si coinciden en tamaño y en cada entrada.}
+\begin{itemize}
+\item Vector fila: $1\times n$. Vector columna: $m\times1$.
+\item Si $A,B$ tienen igual tamaño, $(A+B)_{ij}=a_{ij}+b_{ij}$.
+\item Para $\alpha\in\R$, $(\alpha A)_{ij}=\alpha a_{ij}$.
+\end{itemize}
+\te{Suma y escalares}{La suma es asociativa y conmutativa, con neutro $0$ y opuesto $-A$. Además,}
+\begin{itemize}
+\item $\alpha(A+B)=\alpha A+\alpha B$.
+\item $(\alpha+\beta)A=\alpha A+\beta A$.
+\item $\alpha(\beta A)=(\alpha\beta)A$ y $1A=A$.
+\end{itemize}
+\df{Producto}{$A$ de $m\times n$ por $B$ de $n\times p$ da $C$ de $m\times p$. La fila $i$ por la columna $j$ da $c_{ij}=a_{i1}b_{1j}+a_{i2}b_{2j}+\cdots+a_{in}b_{nj}$.}
+\te{Leyes del producto}{Para tamaños compatibles,}
+\begin{itemize}
+\item $(AB)C=A(BC)$.
+\item $A(B+C)=AB+AC$.
+\item $(A+B)C=AC+BC$.
+\end{itemize}
+En general, $AB$ y $BA$ pueden diferir.
+\df{Transpuesta}{$(A^\intercal)_{ji}=a_{ij}$. Transponer intercambia filas y columnas.}
+\te{Transposición}{Es lineal y satisface $(A^\intercal)^\intercal=A$ y $(AB)^\intercal=B^\intercal A^\intercal$.}
+\df{Traza}{Para $A$ cuadrada, $\operatorname{tr}(A)=a_{11}+a_{22}+\cdots+a_{nn}$. Es lineal e invariante por transposición. Para matrices cuadradas del mismo orden, $\operatorname{tr}(AB)=\operatorname{tr}(BA)$.}
+\df{Identidad y potencias}{$I_n$ tiene unos en la diagonal y ceros fuera. Si $A$ es $m\times n$, $I_m A=A I_n=A$. Si es cuadrada de orden $n$, $A^0=I_n$ y $A^{k+1}=A^k A$ para $k\ge0$.}
+\tema{Tipos de matrices}
+Para $A$ cuadrada, compruebe la condición correspondiente.
+\begin{itemize}
+\item \textbf{Triangular superior:} $a_{ij}=0$ si $i>j$. \textbf{Inferior:} $a_{ij}=0$ si $i<j$.
+\item \textbf{Diagonal:} $a_{ij}=0$ si $i\ne j$. \textbf{Escalar:} $A=\lambda I_n$.
+\item \textbf{Simétrica:} $A^\intercal=A$. \textbf{Antisimétrica:} $A^\intercal=-A$ (diagonal nula).
+\item \textbf{Nilpotente:} $A^k=0$ para algún entero $k\ge1$. \textbf{Idempotente:} $A^2=A$.
+\end{itemize}
+\tema{Reducción por filas}
+\df{Equivalencia}{$A\sim B$ si $A$ se transforma en $B$ mediante operaciones elementales:}
+\begin{itemize}
+\item Intercambiar dos filas.
+\item Multiplicar una fila por $\lambda\ne0$.
+\item Sumar a una fila un múltiplo de otra.
+\end{itemize}
+\df{Forma escalonada}{Las filas nulas van al final. El pivote (primera entrada no nula de una fila) queda a la derecha del anterior, con ceros debajo. En la forma \textbf{reducida}, cada pivote vale $1$ y es la única entrada no nula de su columna.}
+\te{Reducción}{Toda matriz admite una forma escalonada equivalente. Gauss elimina debajo de cada pivote. Gauss--Jordan normaliza los pivotes y elimina también encima.}
+\df{Matriz elemental}{Aplicar una operación elemental a $I_m$ da una matriz $E$. El producto $EA$ aplica esa operación a las filas de $A$.}
+\tema{Sistemas lineales}
+\df{Matriz ampliada}{$[A\mid b]$ reúne los coeficientes y los términos independientes de $Ax=b$. Las operaciones de fila conservan sus soluciones.}
+\df{Rango}{$\mathrm{rg}(A)$ es el número de filas no nulas de cualquier forma escalonada equivalente a $A$.}
+\te{Clasificación}{Con $n$ incógnitas, $r=\mathrm{rg}(A)$ y $s=\mathrm{rg}([A\mid b])$:}
+\begin{itemize}
+\item $r<s$: ninguna solución.
+\item $r=s=n$: solución única.
+\item $r=s<n$: infinitas soluciones con $n-r$ variables libres.
+\end{itemize}
+\ob{Sistema homogéneo}{$Ax=0$ admite $x=0$. Hay soluciones no triviales si y solo si $r<n$.}
+\tema{Inversa y determinante}
+\df{Inversa}{$AA^{-1}=A^{-1}A=I_n$. Para hallarla, reduzca $[A\mid I_n]$ hasta $[I_n\mid A^{-1}]$.}
+\te{Invertibilidad}{Para $A$ cuadrada de orden $n$, son equivalentes: $A$ invertible, $\det A\ne0$ y $\mathrm{rg}(A)=n$. Entonces $x=A^{-1}b$.}
+\pr{Determinante por filas}{}
+\begin{itemize}
+\item Intercambiar filas cambia el signo.
+\item Escalar una fila por $k$ multiplica el determinante por $k$.
+\item Sumar un múltiplo de otra fila lo conserva.
+\item En una triangular, $\det A=a_{11}a_{22}\cdots a_{nn}$.
+\end{itemize}
+\te{Cramer}{Si $\det A\ne0$, $x_j=\det(A_j)/\det(A)$, donde $A_j$ reemplaza la columna $j$ de $A$ por $b$.}
+\ob{Área}{En $\R^2$, $|\det A|$ es el área del paralelogramo generado por las columnas.}
+\tema{Espacios y subespacios}
+\df{Espacio vectorial real}{La suma forma un grupo abeliano. El producto por escalares distribuye sobre ambas sumas y cumple $a(bu)=(ab)u$ y $1u=u$.}
+\te{Criterio de subespacio}{$W\subseteq V$ es subespacio si y solo si:}
+\begin{itemize}
+\item $0_V\in W$.
+\item $\alpha u+\beta v\in W$ para todo $u,v\in W$ y todo $\alpha,\beta\in\R$.
+\end{itemize}
+\pr{Soluciones}{Las soluciones de $Av=0$ forman un subespacio. Si $Ap=b$, las soluciones de $Ax=b$ son los vectores $p+v$ con $Av=0$.}
+\ob{Rectas}{En $\R^2$, $y=x$ es subespacio. Su trasladada $y=x+1$ excluye el origen.}
+\begin{center}
+\begin{tikzpicture}[scale=.32]
+\draw[->] (-2,0)--(3,0) node[right]{$x$};
+\draw[->] (0,-2)--(0,3) node[above]{$y$};
+\draw[blue,thick] (-1.7,-1.7)--(2.4,2.4);
+\draw[violet,dashed,thick] (-1.7,-.7)--(1.6,2.6);
+\fill (0,0) circle (2pt);
+\end{tikzpicture}
+\end{center}
+\tema{Generadores y bases}
+\df{Cápsula lineal}{Sean $u_1,\ldots,u_n\in V$. Su cápsula lineal es
+\[
+\begin{aligned}
+\operatorname{span}(u_1,\ldots,u_n)
+  &=\bigl\{v\in V :\\[-2pt] &\quad v=a_1u_1+\cdots+a_nu_n,\\[-2pt]
+                      &a_1,\ldots,a_n\in\R\bigr\}.
+\end{aligned}
+\]
+Es el menor subespacio de $V$ que contiene a $u_1,\ldots,u_n$.}
+\df{Independencia}{$v_1,\ldots,v_k$ son independientes si $a_1v_1+a_2v_2+\cdots+a_kv_k=0$ implica $a_1=a_2=\cdots=a_k=0$.}
+\ob{Cómo armar el sistema}{Asigne una incógnita a cada generador. Para hallar la \textbf{cápsula}, iguale su combinación a un elemento genérico: la cápsula consta de los elementos para los que el sistema tiene solución. Para probar \textbf{independencia}, use el mismo sistema con lado derecho cero: la única solución debe ser la trivial.}
+\begin{itemize}
+\item \textbf{Vectores: una ecuación por coordenada.} En $\R^2$, $\alpha(1,1)+\beta(0,1)=(x,y)$ da $\alpha=x$, $\alpha+\beta=y$. Siempre hay solución: la cápsula es $\R^2$. En $\R^3$, para $(1,1,0)$ y $(0,1,1)$, al igualar con $(x,y,z)$ se añade la tercera ecuación $\beta=z$. Así, la cápsula es el plano $y=x+z$. En ambos casos, con lado derecho cero se obtiene $\alpha=\beta=0$.
+\item \textbf{Matrices: una ecuación por entrada.} Para $A=I_2$ y $B=\operatorname{diag}(1,-1)$, plantee
+\[
+\begin{pmatrix}\alpha+\beta&0\\0&\alpha-\beta\end{pmatrix}
+=\begin{pmatrix}x&u\\v&y\end{pmatrix}.
+\]
+Las entradas exigen $u=v=0$, $\alpha+\beta=x$ y $\alpha-\beta=y$. Estas dos últimas admiten $\alpha=(x+y)/2$, $\beta=(x-y)/2$. La cápsula contiene exactamente las diagonales. Para la matriz cero solo resulta $\alpha=\beta=0$.
+\item \textbf{Polinomios: una ecuación por potencia.} Iguale $\alpha+\beta t+\gamma t^2+\delta(1-2t)$ con $a+bt+ct^2$. Al agrupar los términos de grados $0,1,2$ se obtiene $\alpha+\delta=a$, $\beta-2\delta=b$, $\gamma=c$. Tomar $\delta=0$ permite obtener cualquier polinomio de grado a lo sumo dos, incluido el cero. Para $a=b=c=0$, también sirve $(\alpha,\beta,\gamma,\delta)=(1,-2,0,-1)$: los cuatro polinomios son dependientes.
+\end{itemize}
+\df{Base}{Una familia $u_1,\ldots,u_n$ es una base de $V$ si y solo si cumple ambas condiciones:}
+\begin{itemize}
+\item \textbf{Genera $V$:} $\operatorname{span}(u_1,\ldots,u_n)=V$.
+\item \textbf{Es linealmente independiente:} si $a_1u_1+\cdots+a_nu_n=0_V$, entonces $a_1=\cdots=a_n=0$.
+\end{itemize}
+Cada vector de $V$ tiene coordenadas únicas en esa base ordenada.
+\df{Dimensión}{En dimensión finita, $\dim V$ es el número de elementos de cualquier base de $V$.}
+\te{Criterio de base}{Si $\dim V=n$, para una familia de $n$ vectores basta verificar que genera $V$ o que es independiente.}
+\pr{Construcción de bases}{}
+\begin{itemize}
+\item \textbf{Extraer:} escalone la matriz de generadores. Tome de la matriz original las columnas correspondientes a los pivotes.
+\item \textbf{Extender:} añada a la familia independiente un vector fuera de su cápsula en cada paso, hasta alcanzar $\dim V$.
+\end{itemize}
+\end{multicols}
+\end{document}
+
+
+

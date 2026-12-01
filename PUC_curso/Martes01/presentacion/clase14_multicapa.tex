@@ -76,16 +76,29 @@
     \insertauthor\par\smallskip{\small\insertinstitute\par}\vspace{3mm}
     {\small\insertdate\par}\vfill
 \end{frame}
-\begin{frame}{Del clasificador lineal a una red multicapa}
-\begin{itemize}
-\item El lunes aprendimos a producir probabilidades y medir errores de clasificación.
-\item Hoy preguntamos qué ocurre cuando la frontera necesaria no es una recta.
-\item Compondremos capas y elegiremos la salida según la tarea.
-\end{itemize}\begin{caja}[yellowbox]
-¿Basta con entrenar durante más épocas si la arquitectura no puede representar el patrón?
+\begin{frame}{Del jueves al martes: ¿qué aprende una capa oculta?}
+\begin{columns}[T,onlytextwidth]
+\column{.48\linewidth}
+\begin{caja}[greenbox]\textbf{Jueves 26 · Predecir un valor}\\[1mm]
+Una recta ajusta una tendencia. Al intentar ajustar $y=x^2$, ¿qué ocurre a ambos lados del mínimo?
 \end{caja}
-
-\note{}
+\column{.48\linewidth}
+\begin{caja}\textbf{Lunes 30 · Decidir una clase}\\[1mm]
+La sigmoide transforma un puntaje en probabilidad. Con umbral $0.5$, la frontera cumple $w^\top x+b=0$.
+\end{caja}
+\end{columns}
+\medskip
+\begin{center}
+\begin{tikzpicture}[>=Latex,node distance=7mm,every node/.style={font=\small}]
+\node (x) {Entrada $x$};
+\node[right=of x,draw=verde,rounded corners,fill=verde!10,inner sep=6pt] (h) {Capa oculta $h(x)$};
+\node[right=of h] (z) {Puntaje $w^\top h(x)+b$};
+\node[right=of z] (p) {Salida};
+\draw[->] (x)--(h);\draw[->] (h)--(z);\draw[->] (z)--(p);
+\end{tikzpicture}
+\end{center}
+\actividad{Pregunta inicial}{¿Cómo podrían varias neuronas reconocer los puntos que quedan dentro de un anillo?}
+\note{Recuperar la simulación del cuadrado y la frontera de decisión del lunes. Pedir un dibujo antes de presentar los círculos.}
 \end{frame}
 
 \begin{frame}{Objetivos y ruta de trabajo}
@@ -101,37 +114,101 @@
 \section{Arquitectura: componer transformaciones}
 \begin{frame}{Una frontera lineal tiene límites}
 \centering\includegraphics[width=\linewidth,height=4cm,keepaspectratio]{circulos.pdf}\par\medskip
-aggedright\small Los datos interiores y exteriores no pueden separarse con una única recta. La circunferencia es una frontera deseada, no un ajuste entrenado.
+\raggedright\small A la izquierda, sigue la recta y localiza un error de cada clase. A la derecha, la circunferencia dibujada encierra los puntos del centro.
 \note{}
 \end{frame}
 
 \begin{frame}{Capas: de las entradas a una representación}
-
-\centering
-\begin{tikzpicture}[>=Latex,neuron/.style={circle,draw=fondo,fill=verde!10,minimum size=6mm},x=2.3cm,y=0.8cm]
-\foreach \i in {1,2} {\node[neuron] (i\i) at (0,\i) {$x_\i$};}
-\foreach \j in {1,2,3,4} {\node[neuron] (h\j) at (1,\j-1) {};}
+\begin{columns}[c,onlytextwidth]
+\column{.44\linewidth}\centering
+\textbf{Red con cuatro neuronas ocultas}\par\medskip
+\begin{tikzpicture}[>=Latex,neuron/.style={circle,draw=fondo,fill=verde!10,minimum size=6mm},x=2cm,y=0.82cm]
+\foreach \i in {1,2} {\node[neuron] (i\i) at (0,3-\i) {$x_\i$};}
+\node[neuron,draw=verde,very thick] (h1) at (1,3) {$h_1$};
+\foreach \j in {2,3,4} {\node[neuron] (h\j) at (1,4-\j) {};}
 \node[neuron,fill=naranja!15] (o) at (2,1.5) {$\hat y$};
 \foreach \i in {1,2} {\foreach \j in {1,2,3,4} {\draw[->,fondo!45] (i\i)--(h\j);}}
 \foreach \j in {1,2,3,4} {\draw[->,fondo!45] (h\j)--(o);}
 \node at (0,-0.7) {Entrada: 2};\node at (1,-0.7) {Oculta: 4};\node at (2,-0.7) {Salida: 1};
-\end{tikzpicture}\par\bigskip\raggedright
-Cada neurona oculta combina las entradas, añade un sesgo y aplica una activación.
-\par\medskip La capa de entrada representa los datos; aquí no tiene parámetros entrenables.
-\note{Dibujar un sesgo en pizarra para una neurona, sin recargar todas las conexiones. Activación no significa una decisión binaria de encendido: puede ser un valor continuo.}
+\end{tikzpicture}
+\column{.53\linewidth}\centering
+\textbf{Dentro de la neurona resaltada}\par\smallskip
+\begin{tikzpicture}[>=Latex,font=\small]
+  \fill[verde!15] (0,1) arc[start angle=90,end angle=270,radius=1cm] -- cycle;
+  \fill[naranja!12] (0,-1) arc[start angle=-90,end angle=90,radius=1cm] -- cycle;
+  \draw[verde,thick] (0,0) circle[radius=1cm];
+  \draw[fondo] (0,-1)--(0,1);
+  \node at (-.44,0) {\Large$\Sigma$};
+  \node at (.44,0) {\Large$\sigma$};
+  \node (x1) at (-2.7,.65) {$x_1$};
+  \node (x2) at (-2.7,-.65) {$x_2$};
+  \draw[->] (x1)--node[above] {$w_1$} (155:1);
+  \draw[->] (x2)--node[below] {$w_2$} (205:1);
+  \node (bias) at (-.55,1.55) {sesgo $b$};
+  \draw[->] (bias.south)--(120:1);
+  \draw[->] (1,0)--(2.05,0) node[right] {$h_1$};
+\end{tikzpicture}\par\smallskip
+\tcg{\textbf{1. Combinación}}\quad $z=w_1x_1+w_2x_2+b$\par\smallskip
+\tcr{\textbf{2. Activación}}\quad $h_1=\sigma(z)$
+\end{columns}
+\bigskip
+\begin{caja}[greenbox]
+La capa de entrada entrega $x_1$ y $x_2$. Cada neurona oculta combina esas entradas con sus propios pesos y sesgo, aplica $\sigma$ y envía el resultado a la capa de salida.
+\end{caja}
+\note{Seguir una sola neurona de izquierda a derecha. Distinguir la suma indicada con sigma mayúscula de la función de activación indicada con sigma minúscula.}
 \end{frame}
 
-\begin{frame}{La red es una composición de funciones}
-
-\[\bm h=\sigma(W_1^\top\bm x+\bm b_1),\qquad
-\hat{\bm y}=g(W_2^\top\bm h+\bm b_2).\]
+\begin{frame}{¿Dónde está cada conexión en $W_1$ y $W_2$?}
+\begin{columns}[c,onlytextwidth]
+\column{.50\linewidth}\centering
+\begin{tikzpicture}[>=Latex,
+    neuron/.style={circle,draw=fondo,fill=verde!10,minimum size=6mm,inner sep=1pt},
+    peso/.style={fill=white,inner sep=1pt,font=\small}]
+  \node[neuron] (x1) at (0,1.9) {$x_1$};
+  \node[neuron] (x2) at (0,-1.9) {$x_2$};
+  \foreach \j in {1,...,4}{
+    \node[neuron] (h\j) at (3.55,{1.95-1.3*(\j-1)}) {$h_\j$};
+  }
+  \draw[verde,very thick] (h1) circle[radius=3.2mm];
+  \node[neuron,fill=naranja!15] (out) at (6.15,0) {$\hat y$};
+  \draw[<-,naranja] (out.north) -- ++(0,.85) node[above,text=fondo] {$b_2$};
+  \foreach \i in {1,2}{
+    \foreach \j in {1,...,4}{
+      \draw[->,verde] (x\i)--(h\j);
+    }
+  }
+  \foreach \i in {1,2}{
+    \foreach \j in {1,...,4}{
+      \path (x\i)--node[peso,pos=.35,text=verde] {$w_{\i\j}$} (h\j);
+    }
+  }
+  \foreach \j in {1,...,4}{
+    \draw[->,naranja] (h\j)--node[peso,pos=.41,text=naranja] {$v_\j$} (out);
+  }
+\end{tikzpicture}
+\column{.48\linewidth}
+\tcg{\textbf{Entradas a capa oculta}\quad ($2\times4$)}
+\begin{gather*}
+  W_1=\begin{pmatrix}
+    \tcg{w_{11}} & w_{12} & w_{13} & w_{14}\\
+    \tcg{w_{21}} & w_{22} & w_{23} & w_{24}
+  \end{pmatrix}\\[-1pt]
+  \bm x=(x_1,x_2)^\top,\qquad
+  \bm b_1=(\tcg{b_{1,1}},b_{1,2},b_{1,3},b_{1,4})^\top
+\end{gather*}
+La fila $i$ corresponde a $x_i$. La neurona $h_j$ recibe los pesos de la columna $j$ y suma su sesgo $b_{1,j}$.
+\par\medskip
+\tcr{\textbf{Capa oculta a salida}\quad ($4\times1$)}\par\smallskip
+\(\displaystyle W_2=\begin{pmatrix}v_1\\v_2\\v_3\\v_4\end{pmatrix}\)
+\quad\parbox{.55\linewidth}{Una sola columna. Cada $v_j$ conecta $h_j$ con $\hat y$.}
+\end{columns}
+\medskip
 \begin{caja}[greenbox]
-Dentro de cada neurona: suma ponderada. Entre capas: composición de transformaciones.
+\(\bm h=\sigma(W_1^\top\bm x+\bm b_1)\).
+Para la primera neurona, \(h_1=\sigma(\tcg{w_{11}}x_1+\tcg{w_{21}}x_2+\tcg{b_{1,1}})\).\par\smallskip
+\(\hat y=g(W_2^\top\bm h+b_2)=g(v_1h_1+v_2h_2+v_3h_3+v_4h_4+b_2)\).
 \end{caja}
-\[\bm x\in\R^2,\quad W_1\in\R^{2\times4},\quad
-\bm h\in\R^4,\quad W_2\in\R^{4\times1}.\]
-La activación oculta $\sigma$ y la de salida $g$ cumplen papeles diferentes.
-\note{}
+\note{Los pesos llamados w1 y w2 al ampliar la primera neurona son ahora w11 y w21. Pedir que identifiquen la flecha de la segunda fila y tercera columna. Va de x2 a h3. La matriz de entrada tiene tamaño 2 por 4 y la de salida, 4 por 1. Los sesgos se suman aparte.}
 \end{frame}
 
 \begin{frame}{Varias capas lineales siguen siendo un modelo afín}
@@ -145,9 +222,39 @@ Sustituir da:
 \note{}
 \end{frame}
 
+\begin{frame}{Cuatro neuronas pueden cerrar una frontera}
+\begin{columns}[c,onlytextwidth]
+\column{.53\linewidth}
+Sea $r(t)=\max(0,t)$, la activación ReLU.\\[2mm]
+La capa oculta calcula cuatro valores:
+\[
+  \bm h=(r(x_1),r(-x_1),r(x_2),r(-x_2)).
+\]
+La salida suma sus contribuciones:
+\[
+  z=1-\textstyle\sum_{j=1}^{4}h_j=1-|x_1|-|x_2|.
+\]
+Con $p=\operatorname{sigmoide}(z)$, asignamos la clase interior cuando $p\geq 0.5$.
+\column{.42\linewidth}\centering
+\begin{tikzpicture}[scale=1.26,>=Latex,font=\small]
+\filldraw[fill=verde!13,draw=verde,thick] (1,0)--(0,1)--(-1,0)--(0,-1)--cycle;
+\draw[->] (-1.5,0)--(1.65,0) node[right] {$x_1$};
+\draw[->] (0,-1.4)--(0,1.45) node[above] {$x_2$};
+\fill[verde] (.5,.25) circle(2pt) node[above left] {$A$};
+\fill[naranja] (1,.5) circle(2pt) node[right] {$B$};
+\node[below right] at (1,0) {$1$};
+\node[left] at (0,1.1) {$1$};
+\end{tikzpicture}\\
+\small En el borde verde, $z=0$.
+\end{columns}
+\medskip
+\actividad{Calcula a mano}{Para $A=(0.5,0.25)$ y $B=(1,0.5)$, calcula $z$ y decide la clase.}
+\note{A activa las neuronas primera y tercera y da z=0.25. Para B se obtiene z=-0.5. El rombo ilustra una frontera cerrada con pesos elegidos a mano. En el cuaderno se aprenden los pesos desde los datos.}
+\end{frame}
+
 \begin{frame}{De bisagras ReLU a una aproximación curva}
 \centering\includegraphics[width=\linewidth,height=4cm,keepaspectratio]{relu_cuadrado.pdf}\par\medskip
-aggedright\small Ejemplo construido con pesos conocidos: varias bisagras permiten una aproximación por tramos de una curva.
+\raggedright\small Ejemplo construido con pesos conocidos: varias bisagras permiten una aproximación por tramos de una curva.
 \note{La curva verde es interpolación lineal construida, no un resultado de entrenamiento. Un MLP aprende los pesos, sesgos y posiciones de quiebre a partir de ejemplos. Más capacidad no garantiza que el entrenamiento encuentre un buen ajuste.}
 \end{frame}
 
@@ -162,6 +269,21 @@ Los pesos son las conexiones; los sesgos pertenecen a las neuronas de cada capa 
 \end{caja}
 \actividad{Calcula}{¿Cuántos parámetros tiene una red $6\to12\to6\to3$?}
 \note{Respuesta: 84+78+21=183. La capa de entrada no añade parámetros.}
+\end{frame}
+
+\begin{frame}{¿Qué decidimos antes de entrenar?}
+\centering
+\begin{tabular}{lll}\toprule
+Decisión & Modelo inicial & Variante para comparar\\\midrule
+Ancho de la capa oculta & 4 neuronas & 8 neuronas\\
+Profundidad & 1 capa oculta de 4 & 2 capas ocultas de 4\\
+Activación oculta & ReLU & $\tanh$\\\bottomrule
+\end{tabular}
+\par\bigskip\raggedright
+En cada fila, modifica solo la decisión indicada. Usa la misma partición de datos, el mismo optimizador y el mismo número de épocas.
+\medskip
+\actividad{Predice antes de ejecutar}{Al pasar de $2\to4\to1$ a $2\to8\to1$, ¿cuántos parámetros adicionales aprenderá la red? ¿Qué medirás para decidir si ayudaron?}
+\note{17 frente a 33, es decir, 16 adicionales. Comparar pérdida de validación. Si se prueba una segunda capa oculta también cambia el número de parámetros.}
 \end{frame}
 
 \section{Del modelo matemático a Keras}
@@ -202,6 +324,7 @@ history = model.fit(X_train, y_train, epochs=200,
                     validation_data=(X_val, y_val))
 \end{lstlisting}
 
+\begin{caja}[greenbox]\textbf{14-1.} Compara esta variante con la recta del cuaderno. Dibuja ambas predicciones sobre los mismos puntos de la parábola.\end{caja}
 \note{Adaptación de 14-1: comparar con una sola Dense lineal. No afirmar que una neurona ReLU oculta basta para una parábola. Importar Sequential, Input, Dense, SGD y MeanSquaredError como en el notebook. Los datos deben separarse previamente.}
 \end{frame}
 
@@ -229,6 +352,7 @@ history = model.fit(X_train, y_train, epochs=200,
                     validation_data=(X_val, y_val))
 \end{lstlisting}
 
+\begin{caja}[greenbox]\textbf{14-2.} En los mismos círculos, compara la sigmoide sola con esta red. Traza la frontera $p=0.5$ de cada modelo e identifica dónde cambia la decisión.\end{caja}
 \note{14-2: comparar datos make_blobs y make_circles. Corregir en una copia loss=BinaryCrossentropy por loss=BinaryCrossentropy(): se necesita una instancia. La tasa del ejemplo original es 0.5; aquí 0.1 es una configuración inicial para experimentar, no un óptimo garantizado.}
 \end{frame}
 
@@ -246,18 +370,26 @@ history = model.fit(X_train, Y_train, epochs=100,
                     validation_data=(X_val, Y_val))
 \end{lstlisting}
 
+\begin{caja}[greenbox]\textbf{14-3.} Compara el softmax original con esta variante de ocho neuronas ocultas. Colorea el plano según la clase de mayor probabilidad y contrasta la pérdida de validación.\end{caja}
 \note{14-3 contiene únicamente Dense(3, softmax), sin capa oculta: es un punto de comparación lineal multiclase. La diapositiva muestra una extensión MLP. Y_train e Y_val son etiquetas one-hot; los nombres deben crearse al separar los datos.}
 \end{frame}
 
 \section{Caso práctico y evaluación}
-\begin{frame}{Caso Pokémon: formular el problema}
-\begin{itemize}
-\item Notebook 14-4: predecir Stage a partir de seis características numéricas.
-\item Entradas: Attack, Defense, Speed, Sp. Atk, Sp. Def y HP.
-\item Red propuesta en el cuaderno: 6 entradas, capas ocultas de 12 y 6, tres salidas softmax.
-\item Inspeccionar clases, faltantes y duplicados antes de entrenar.
-\end{itemize}
-\note{El CSV se descarga desde una URL en el cuaderno. Si se prepara una sesión sin conexión, obtener antes una copia local conservando su procedencia. Verificar que Stage tiene efectivamente tres clases válidas y codificarlas explícitamente; no usar Name como entrada.}
+\begin{frame}{Caso Pokémon: ¿qué etapa predice la red?}
+\begin{center}
+\begin{tikzpicture}[>=Latex,node distance=7mm,every node/.style={align=center,font=\small},layer/.style={draw=fondo,rounded corners,inner sep=5pt}]
+\node[layer] (x) {Attack, Defense, Speed\\Sp. Atk, Sp. Def, HP};
+\node[layer,right=of x,fill=verde!12] (a) {12 neuronas\\$\tanh$};
+\node[layer,right=of a,fill=verde!12] (b) {6 neuronas\\$\tanh$};
+\node[layer,right=of b,fill=naranja!12] (c) {3 salidas\\softmax};
+\node[right=of c] (y) {Etapa\\predicha};
+\foreach \u/\v in {x/a,a/b,b/c,c/y}{\draw[->] (\u)--(\v);}
+\end{tikzpicture}
+\end{center}
+Cada fila del cuaderno 14-4 corresponde a un Pokémon. La etiqueta \texttt{Stage} indica su etapa evolutiva.
+\medskip
+\actividad{Interpreta una salida}{Si las probabilidades de las etapas 1, 2 y 3 son $(0.12,0.63,0.25)$, ¿qué etapa asignas? ¿Qué dato necesitas para comprobar el acierto?}
+\note{Se asigna la etapa 2. Comparar con Stage para esa fila. Probabilidades ilustrativas. Revisar clases, duplicados y valores faltantes antes de separar los datos.}
 \end{frame}
 
 \begin{frame}[fragile]{Separar antes de escalar: evitar fuga de información}
@@ -299,14 +431,51 @@ Ejemplo ilustrativo: exactitud $=(12+10+14)/45=0.8$.
 \note{}
 \end{frame}
 
-\begin{frame}{Verificación y resumen}
+\begin{frame}{Entrevista: ¿en qué época guardarías los pesos?}
+\begin{columns}[c,onlytextwidth]
+\column{.52\linewidth}\centering
+\begin{tikzpicture}[>=Latex,x=.73cm,y=.68cm,font=\small]
+\draw[->] (0,0)--(6.4,0) node[below left]{Época};
+\draw[->] (0,0)--(0,4.3) node[right]{Pérdida};
+\draw[densely dashed,fondo!50] (3,0)--(3,1.44);
+\draw[thick,verde] plot[smooth] coordinates {(.2,3.7)(1,2.25)(2,1.35)(3,.85)(4,.55)(5,.4)(6,.3)};
+\draw[thick,naranja] plot[smooth] coordinates {(.2,3.9)(1,2.6)(2,1.78)(3,1.44)(4,1.65)(5,2.1)(6,2.7)};
+\fill[naranja] (3,1.44) circle(2pt);
+\node[naranja,anchor=east] at (6,3.1){Validación};
+\node[verde,anchor=east] at (6,.9){Entrenamiento};
+\end{tikzpicture}\\
+\small Curvas ilustrativas.
+\column{.44\linewidth}
+La pérdida de entrenamiento sigue bajando. A partir del punto marcado, la pérdida de validación empieza a subir.
+\medskip
+\actividad{Discute en parejas}{¿Qué indica la separación entre las curvas? ¿Cómo usarías la validación para decidir cuándo detenerte?}
+\end{columns}
+\note{Patrón compatible con sobreajuste. Guardar los pesos de menor pérdida de validación. Se puede usar parada temprana con restauración de los mejores pesos.}
+\end{frame}
+
+\begin{frame}{Verificación: defender una arquitectura}
+\begin{enumerate}
+\item Dibuja un perceptrón multicapa y explica qué permite que represente una frontera cerrada.
+\item Elige un hiperparámetro, propone dos valores y explica cómo decidirías entre ellos.
+\end{enumerate}
+\medskip
+\actividad{Pregunta de entrevista}{Dos propuestas usan $2$ capas ocultas de $100$ neuronas o $4$ de $50$. ¿Basta con conocer sus tamaños para elegir? Diseña una comparación que justifique tu decisión.}
+\note{Pedir que fijen dimensiones de entrada y salida, calculen los parámetros, usen las mismas particiones y comparen pérdida de validación y coste. El número exacto de parámetros depende también de los extremos de la red.}
+\end{frame}
+
+\begin{frame}{Cierre y preparación para el miércoles}
+\begin{caja}[greenbox]\textbf{Entrega en el aula virtual}\\
+Resuelve los ejercicios del cuaderno \href{https://colab.research.google.com/github/andres-merino/AprendizajeAutomaticoInicial-05-N0105/blob/main/2-Ejercicios/07-Perceptron.ipynb}{\underline{07-Perceptron.ipynb (abrir en Colab)}} y entrega el cuaderno resuelto.
+\end{caja}
+\medskip
+\textbf{Preguntas de investigación}
 \begin{itemize}
-\item Una red compone capas; sin activaciones no lineales, varias capas afines colapsan en una.
-\item La arquitectura controla capacidad; el entrenamiento busca sus parámetros.
-\item La tarea determina la capa de salida y su pérdida.
-\item El miércoles: cómo se calculan los gradientes de todas las capas y cómo evitar sobreajuste.
+\item ¿Qué otra arquitectura usarías para una tarea similar?
+\item ¿Cómo estudiarías el efecto de la cantidad de datos en la validación?
+\item Para imágenes o secuencias, ¿qué limitaciones tiene un MLP frente a una red convolucional o recurrente?
 \end{itemize}
-\note{Preguntar qué significa que loss de entrenamiento baje y val_loss suba. Lectura previa de Clase14.pdf: video de retropropagación del aula virtual; la guía no entrega aquí una URL para reproducir.}
+\medskip
+\actividad{Para la próxima clase}{Mira el \href{https://youtu.be/eNIqz_noix8?si=RzQqVstBn3TFKDk7}{\underline{video de retropropagación}}. ¿Cómo llega el error de la salida a un peso de la primera capa?}
 \end{frame}
 
 \end{document}
