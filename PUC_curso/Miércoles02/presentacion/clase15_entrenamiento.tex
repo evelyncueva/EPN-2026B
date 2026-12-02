@@ -67,6 +67,31 @@
 \institute{Aprendizaje Automático Inicial · Ciencia de Datos}
 \date[2 dic. 2026]{Miércoles 2 de diciembre de 2026}
 
+% Convención visual común a los recorridos de la red.
+\tikzset{etapa/.style={draw=fondo,rounded corners,fill=fondo!4,align=center,
+    minimum height=9mm,inner xsep=5pt}, avance/.style={->,thick,verde},
+    regreso/.style={->,thick,naranja}}
+\newcommand{\cadenanumerica}[1]{%
+  \begin{center}
+  \begin{tikzpicture}[>=Latex,x=2.65cm,font=\small]
+    \node[etapa] (x) at (0,0) {Entrada\\$x=2$};
+    \node[etapa] (z) at (1,0) {Combinación\\$z=2$};
+    \node[etapa] (h) at (2,0) {ReLU\\$h=2$};
+    \node[etapa] (p) at (3,0) {Predicción\\$\hat y=1$};
+    \node[etapa] (l) at (4,0) {Pérdida\\$\ell=2$};
+    \foreach \a/\b in {x/z,z/h,h/p,p/l}{\draw[avance] (\a)--(\b);}
+    \ifnum#1>0
+      \draw[regreso] (l.south)--++(0,-.40)-|(p.south);
+      \node[below,text=naranja] at (3.5,-.73) {$\partial\ell/\partial\hat y=-2$};
+      \draw[regreso] (p.south)--++(0,-.40)-|(h.south);
+      \node[below,text=naranja] at (2.5,-.73) {$\partial\ell/\partial h=-1$};
+    \fi
+    \ifnum#1>1
+      \draw[regreso] (h.south)--++(0,-.40)-|(z.south);
+      \node[below,text=naranja] at (1.5,-.73) {$\partial\ell/\partial z=-1$};
+    \fi
+  \end{tikzpicture}
+  \end{center}}
 \begin{document}
 \begin{frame}[plain]
     \vspace{6mm}{\small CLASE 15\par}\vspace{6mm}
@@ -76,16 +101,27 @@
     \insertauthor\par\smallskip{\small\insertinstitute\par}\vspace{3mm}
     {\small\insertdate\par}\vfill
 \end{frame}
-\begin{frame}{Una red con muchos parámetros: ¿cómo ajustarlos?}
-\begin{itemize}
-\item El jueves: una neurona y descenso del gradiente.
-\item El lunes: salidas y pérdidas para clasificación.
-\item El martes: composición de capas para relaciones no lineales.
-\end{itemize}\begin{caja}[yellowbox]
-Hoy: calcular los gradientes de toda la red y aprender sin memorizar los datos.
-\end{caja}
-
-\note{}
+\begin{frame}{Del martes al miércoles: ¿cómo ajustar un peso oculto?}
+\begin{columns}[c,onlytextwidth]
+\column{.47\linewidth}\centering
+\begin{tikzpicture}[>=Latex,x=2.1cm,y=.78cm,
+  neurona/.style={draw=fondo,circle,fill=verde!10,minimum size=6.5mm,inner sep=1pt}]
+  \foreach \i in {1,2}{\node[neurona] (x\i) at (0,3-\i) {$x_\i$};}
+  \foreach \j in {1,...,4}{\node[neurona] (h\j) at (1,4-\j) {$h_\j$};}
+  \node[neurona,fill=naranja!12] (y) at (2,1.5) {$\hat y$};
+  \foreach \i in {1,2}{\foreach \j in {1,...,4}{\draw[->,fondo!35] (x\i)--(h\j);}}
+  \foreach \j in {1,...,4}{\draw[->,fondo!35] (h\j)--(y);}
+  \draw[avance] (x1)--node[above] {$w_{11}$} (h1);
+  \draw[avance] (h1)--node[above] {$v_1$} (y);
+\end{tikzpicture}
+\column{.48\linewidth}
+\textbf{El jueves} ajustamos un peso con la pendiente de la pérdida.\par\medskip
+\textbf{El lunes} medimos el error de clasificación.\par\medskip
+\textbf{El martes} seguimos la conexión $w_{11}$ desde $x_1$ hasta $h_1$ y la conexión $v_1$ hasta la salida.
+\end{columns}
+\medskip
+\actividad{Pregunta inicial}{La etiqueta se compara con la salida. ¿Cómo sabemos en qué dirección mover un peso de la primera capa?}
+\note{Pedir que señalen la ruta por la que un cambio en w11 modifica la pérdida. Conectar con el video de retropropagación del martes.}
 \end{frame}
 
 \begin{frame}{Objetivos y recorrido}
@@ -117,21 +153,22 @@ paso/.style={draw=fondo,rounded corners,fill=fondo!5,minimum height=10mm,text wi
 \note{}
 \end{frame}
 
-\begin{frame}{Un ejemplo pequeño que podemos derivar completo}
-
-Una entrada, una neurona oculta ReLU y una salida lineal:
-\[z=wx+b,\quad h=\max(0,z),\quad\hat y=vh+c,
-\quad\ell=\tfrac12(\hat y-y)^2.\]
-\begin{caja}[yellowbox]
-Dato: $x=2$, $y=3$. Parámetros: $w=1$, $b=0$, $v=0.5$, $c=0$.
+\begin{frame}{Una pasada hacia adelante, calculada a mano}
+Usamos una sola ruta de la red. La neurona oculta tiene activación ReLU y la salida es lineal. El dato es $x=2$, con etiqueta $y=3$.
+\[
+ z=wx+b,\quad h=\max(0,z),\quad\hat y=vh+c,\quad
+ \ell=\tfrac12(\hat y-y)^2.
+\]
+\cadenanumerica{0}
+\begin{caja}[greenbox]
+Con $w=1$, $b=0$, $v=0.5$ y $c=0$, la red predice $1$. Queda dos unidades por debajo de la etiqueta.
 \end{caja}
-\[z=2,\quad h=2,\quad\hat y=1,\quad\ell=2.\]
-El factor $1/2$ simplifica la derivada de este ejemplo; no es la convención del MSE de Keras.
-\note{}
+\note{Ocultar el diagrama mientras el grupo calcula. El factor un medio simplifica la derivada y difiere de la convención del MSE de Keras.}
 \end{frame}
 
 \begin{frame}{Primero: derivar la salida}
 
+\cadenanumerica{1}
 \[\delta_{\rm salida}=\frac{\partial\ell}{\partial\hat y}=\hat y-y=-2.\]
 Como $\hat y=vh+c$:
 \[\frac{\partial\ell}{\partial v}=\delta_{\rm salida}h=-4,
@@ -143,8 +180,8 @@ Como $\hat y=vh+c$:
 
 \begin{frame}{Después: atravesar la activación y llegar a la entrada}
 
-\[\operatorname{ReLU}'(z)=\begin{cases}1,&z>0,\\0,&z<0.\end{cases}\]
-Aquí $z=2>0$, por tanto:
+\cadenanumerica{2}
+Para $z>0$, la pendiente de ReLU es $1$. Para $z<0$, es $0$. Aquí $z=2$:
 \[\delta_{\rm oculta}=\frac{\partial\ell}{\partial z}
 =\frac{\partial\ell}{\partial h}\operatorname{ReLU}'(z)=-1.\]
 \[\frac{\partial\ell}{\partial w}=\delta_{\rm oculta}x=-2,
@@ -179,13 +216,18 @@ $\odot$: producto componente a componente. Para un lote, promediamos sus gradien
 \note{Convención: W de dimensión n_anterior por n_actual y vectores columna. Para BCE+sigmoide o CE+softmax, delta de salida es p-y por observación. La recurrencia escrita supone activaciones ocultas componente a componente; no sustituir la derivada de softmax por una derivada escalar.}
 \end{frame}
 
-\begin{frame}{Gradientes pequeños: una dificultad de las composiciones}
-\begin{itemize}
-\item La regla de la cadena multiplica derivadas de varias capas.
-\item Muchas derivadas pequeñas pueden hacer muy pequeño el gradiente de las primeras capas.
-\item Revisar escalas de entrada, inicialización y activaciones antes de aumentar épocas.
-\end{itemize}
-\note{La sigmoide tiene derivada máxima 1/4; cadenas largas pueden atenuar el gradiente. No afirmar que ReLU elimina todos los problemas de gradiente. También puede haber gradientes explosivos.}
+\begin{frame}{¿Cuánto gradiente llega a la primera capa?}
+Supongamos que el gradiente que llega desde la salida vale $1$ y que cada paso hacia atrás lo multiplica por $0.1$. Sigue el recorrido de derecha a izquierda.
+\begin{center}
+\begin{tikzpicture}[>=Latex,x=2.7cm,font=\small]
+ \foreach \i/\valor in {0/{10^{-4}},1/{10^{-3}},2/{10^{-2}},3/{10^{-1}},4/1}{
+   \node[etapa] (g\i) at (\i,0) {$\valor$};}
+ \foreach \a/\b in {4/3,3/2,2/1,1/0}{\draw[regreso] (g\a)--node[above] {$\times0.1$} (g\b);}
+ \node[below=2mm of g4] {Salida};\node[below=2mm of g0] {Capa anterior};
+\end{tikzpicture}
+\end{center}
+\actividad{Predice}{Tras diez factores iguales, ¿qué tamaño tendrá el gradiente? ¿Qué observarías al actualizar los primeros pesos?}
+\note{Resultado: 10 elevado a menos 10. El ejemplo supone un factor local constante. En una red real intervienen pesos, derivadas de las activaciones y varias rutas. Medir normas de gradiente por capa e inspeccionar activaciones e inicialización.}
 \end{frame}
 
 \section{Optimización: cómo usar los gradientes}
@@ -198,8 +240,14 @@ $\odot$: producto componente a componente. Para un lote, promediamos sus gradien
 \textbf{Batch size:} número de observaciones por lote.
 \textbf{Update:} modificar parámetros tras calcular el gradiente de un lote.
 \end{caja}
-Con 30 datos y lotes de 10: tres actualizaciones por época.
-La aleatoriedad de los minilotes puede introducir fluctuaciones en el descenso.
+\begin{center}
+\begin{tikzpicture}[>=Latex,x=4cm,font=\small]
+\foreach \i/\num in {0/1,1/2,2/3}{
+ \node[etapa] (b\i) at (\i,0) {Lote \num: 10 datos\\Actualizar $\bm\theta$};}
+\draw[avance] (b0)--(b1);\draw[avance] (b1)--(b2);
+\end{tikzpicture}
+\end{center}
+Una época con 30 observaciones y lotes de 10 produce tres actualizaciones.
 \note{}
 \end{frame}
 
@@ -237,6 +285,36 @@ Con estados iniciales cero, corregimos el sesgo inicial:
 \note{Cuadrado, raíz y división componente a componente. Fórmula pedagógica de Adam; detalles de epsilon pueden variar por implementación. No asumir que Adam siempre supera SGD.}
 \end{frame}
 
+\begin{frame}{Cuatro trayectorias hacia el mismo mínimo}
+\begin{columns}[c,onlytextwidth]
+\column{.62\linewidth}\centering
+\begin{tikzpicture}[>=Latex,x=.43cm,y=1.05cm,font=\small]
+ \draw[->] (0,-1.05)--(0,2.5) node[right] {Peso $w$};
+ \draw[->] (0,-1.05)--(17.2,-1.05);
+ \node[below] at (8,-1.46) {Paso de actualización};
+ \foreach \x in {0,4,8,12,16}{\draw (\x,-1.05)--++(0,-.07) node[below] {\x};}
+ \foreach \y in {-1,0,1,2}{\draw (0,\y)--++(-.12,0) node[left] {\y};}
+ \draw[gray,dotted] (0,0)--(16.5,0);
+ \draw[fondo,thick] plot coordinates {(0,2.0000) (1,1.6400) (2,1.3448) (3,1.1027) (4,0.9042) (5,0.7415) (6,0.6080) (7,0.4986) (8,0.4088) (9,0.3352) (10,0.2749) (11,0.2254) (12,0.1848) (13,0.1516) (14,0.1243) (15,0.1019) (16,0.0836)};
+\draw[naranja,thick,dashed] plot coordinates {(0,2.0000) (1,1.6400) (2,1.0568) (3,0.4000) (4,-0.1974) (5,-0.6398) (6,-0.8786) (7,-0.9114) (8,-0.7737) (9,-0.5242) (10,-0.2303) (11,0.0463) (12,0.2593) (13,0.3830) (14,0.4130) (15,0.3626) (16,0.2571)};
+\draw[verde,thick] plot coordinates {(0,2.0000) (1,1.4308) (2,1.0881) (3,0.8407) (4,0.6507) (5,0.5012) (6,0.3824) (7,0.2883) (8,0.2141) (9,0.1563) (10,0.1120) (11,0.0785) (12,0.0539) (13,0.0360) (14,0.0234) (15,0.0148) (16,0.0091)};
+\draw[RoyalPurple,thick,dash dot] plot coordinates {(0,2.0000) (1,1.8200) (2,1.6406) (3,1.4625) (4,1.2861) (5,1.1122) (6,0.9416) (7,0.7753) (8,0.6144) (9,0.4600) (10,0.3133) (11,0.1756) (12,0.0482) (13,-0.0676) (14,-0.1708) (15,-0.2605) (16,-0.3360)};
+\end{tikzpicture}
+\column{.35\linewidth}
+Para $\ell(w)=w^2/2$, el gradiente es $w$ y el mínimo está en $0$. Todos parten de $w_0=2$ con $\eta=0.18$.
+\par\medskip
+\begin{tikzpicture}[font=\small]
+\draw[fondo,thick] (0,0)--(.8,0) node[right] {SGD};
+\draw[naranja,thick,dashed] (0,-.43)--(.8,-.43) node[right,text=fondo] {Momentum};
+\draw[verde,thick] (0,-.86)--(.8,-.86) node[right,text=fondo] {RMSProp};
+\draw[RoyalPurple,thick,dash dot] (0,-1.29)--(.8,-1.29) node[right,text=fondo] {Adam};
+\end{tikzpicture}
+\end{columns}
+\medskip
+\actividad{Lee la gráfica}{¿Qué métodos cruzan $w=0$? ¿Cómo puede un promedio de pasos anteriores seguir empujando el peso al otro lado?}
+\note{Ejemplo determinista con gradiente exacto, 16 pasos. Velocidad y momentos inicializados a cero. Momentum 0.8, RMSProp con rho 0.9, Adam con betas 0.9 y 0.999, epsilon de 1e-8. Cruzan momentum y Adam. El ejemplo ilustra la dinámica para esta tasa.}
+\end{frame}
+
 \begin{frame}{Comparar optimizadores con un protocolo común}
 \begin{itemize}
 \item Mismos datos, partición, arquitectura y pesos iniciales.
@@ -249,7 +327,8 @@ Con estados iniciales cero, corregimos el sesgo inicial:
 
 \section{Generalización: aprender sin memorizar}
 \begin{frame}{Sobreajuste: entrenamiento y validación se separan}
-\centering\includegraphics[width=\linewidth,height=4cm,keepaspectratio]{sobreajuste.pdf}\par\medskipaggedright\small Las curvas son conceptuales. La mejor época de validación puede ocurrir antes de la menor pérdida de entrenamiento.
+\centering\includegraphics[width=\linewidth,height=4cm,keepaspectratio]{sobreajuste.pdf}\par\medskip
+\raggedright\small Las curvas son conceptuales. La mejor época de validación puede ocurrir antes de la menor pérdida de entrenamiento.
 \note{}
 \end{frame}
 
@@ -270,8 +349,45 @@ Penaliza especialmente pesos grandes; derivada $2\lambda W$.
 \note{En Keras kernel_regularizer actúa sobre la matriz de pesos de la capa, no por defecto sobre el sesgo. L1 no garantiza ceros exactos con cualquier optimizador. Al comparar loss con y sin regularización, distinguir penalización incluida y pérdida de datos.}
 \end{frame}
 
+\begin{frame}{¿Cómo cambia la penalización al mover un peso?}
+\begin{columns}[c,onlytextwidth]
+\column{.53\linewidth}\centering
+\begin{tikzpicture}[>=Latex,x=1.15cm,y=.66cm,font=\small]
+\draw[->] (-2.25,0)--(2.4,0) node[right] {$w$};
+\draw[->] (0,0)--(0,4.7) node[above] {Penalización};
+\foreach \x in {-2,-1,1,2}{\draw (\x,0)--++(0,-.09) node[below] {\x};}
+\foreach \y in {2,4}{\draw (0,\y)--++(-.06,0) node[left] {\y};}
+\draw[thick,verde] (-2,2)--(0,0)--(2,2) node[right] {L1};
+\draw[thick,naranja,dashed] plot[domain=-2:2,samples=45] (\x,{\x*\x}) node[right] {L2};
+\end{tikzpicture}
+\column{.40\linewidth}
+Para un solo peso y $\lambda=1$, las penalizaciones valen $|w|$ y $w^2$.
+\par\medskip
+Al pasar de $w=1$ a $w=2$, L1 pasa de $1$ a $2$ y L2 de $1$ a $4$.
+\end{columns}
+\medskip
+\actividad{Compara las pendientes}{Cerca de cero, ¿cuál de las dos curvas mantiene una pendiente de magnitud uno a cada lado?}
+\note{L1. Su pendiente cambia de signo en cero. En cambio, la pendiente de L2 se aproxima a cero de forma continua.}
+\end{frame}
+
 \begin{frame}{Dropout: variar las rutas durante el entrenamiento}
 
+\begin{center}
+\begin{tikzpicture}[>=Latex,x=1cm,y=.48cm,font=\small]
+\foreach \offset/\titulo/\omitida in {0/{Entrenamiento A}/2,4.5/{Entrenamiento B}/1,9/{Inferencia}/0}{
+ \begin{scope}[xshift=\offset cm]
+ \node at (1.45,2.6) {\textbf{\titulo}};
+ \node (x) at (0,0) {$x$};\node (y) at (2.9,0) {$\hat y$};
+ \foreach \j in {1,2,3}{
+  \ifnum\j=\omitida
+   \node[circle,draw=gray,dashed,inner sep=2pt,text=gray] at (1.45,{3-1.5*\j}) {$0$};
+  \else
+   \node[circle,draw=verde,fill=verde!10,inner sep=2pt] (h) at (1.45,{3-1.5*\j}) {$h_\j$};
+   \draw[avance] (x)--(h);\draw[avance] (h)--(y);
+  \fi}
+ \end{scope}}
+\end{tikzpicture}
+\end{center}
 \[m_j\sim\operatorname{Bernoulli}(1-q),\qquad
 \tilde h_j=\frac{m_jh_j}{1-q}.\]
 \begin{caja}[greenbox]
@@ -299,9 +415,28 @@ Paciencia: número de épocas sin mejora antes de parar. Se restauran los pesos 
 \note{Se monitorea validación, nunca el test. La parada ocurre después de la mejor época por la paciencia; no confundir la línea de detención con el mínimo. El criterio exacto también depende de min_delta y mode.}
 \end{frame}
 
+\begin{frame}{¿Cuándo parar y qué pesos recuperar?}
+\centering
+\begin{tikzpicture}[>=Latex,x=1.8cm,y=1cm,font=\small]
+\draw[->,fondo!55] (-.55,0)--(5.6,0) node[right] {Época};
+\foreach \i/\perdida in {0/0.62,1/0.49,2/0.44,3/0.46,4/0.45,5/0.48}{
+ \fill[fondo] (\i,0) circle(2pt);\node[below] at (\i,0) {\the\numexpr\i+1\relax};
+ \node[above] at (\i,.2) {$\perdida$};}
+\node[above,text=verde] at (2,.78) {Menor pérdida};
+\draw[avance] (2,.8)--(2,.56);
+\node[above,text=naranja] at (5,.78) {Parada};
+\draw[regreso] (5,.8)--(5,.56);
+\draw[regreso] (5,-.45)--++(0,-.35)-|(2,-.45);
+\node[below] at (3.5,-.82) {Recuperar pesos de la época 3};
+\end{tikzpicture}\par\bigskip\raggedright
+Ejemplo con pérdida de validación, paciencia de 3 épocas y mejora mínima de 0. Después de la época 3 hay tres épocas consecutivas sin un nuevo mínimo.
+\note{Con restore_best_weights=True se recuperan los pesos del mínimo observado. El cuaderno usa paciencia 20. Preguntar qué cambia si la pérdida de la época 5 fuera 0.43.}
+\end{frame}
+
+\section{Práctica y verificación}
 \begin{frame}{Notebook 15: un experimento por técnica}
 \begin{itemize}
-\item Datos: las seis variables del caso Pokémon y su clase Stage.
+\item Abre \href{https://github.com/andres-merino/AprendizajeAutomaticoInicial-05-N0105/blob/main/2-Notebooks/15-Entrenamiento-Redes.ipynb}{\underline{15-Entrenamiento-Redes.ipynb}}. Predice \texttt{Stage} a partir de seis atributos de Pokémon con la red $6\to64\to32\to16\to3$.
 \item Separar 60/20/20 antes de ajustar StandardScaler; estratificar.
 \item Comparar baseline, L2, dropout y early stopping manteniendo el resto fijo.
 \item En la parte de optimizadores, conservar arquitectura e inicialización.
@@ -316,8 +451,10 @@ model = Sequential([
     Input(shape=(6,)),
     Dense(64, activation="relu",
           kernel_regularizer=l2(0.01)),
-    Dropout(0.3),
-    Dense(32, activation="relu"),
+    Dense(32, activation="relu",
+          kernel_regularizer=l2(0.01)),
+    Dense(16, activation="relu",
+          kernel_regularizer=l2(0.01)),
     Dense(3, activation="softmax")
 ])
 model.compile(optimizer=Adam(learning_rate=0.001),
@@ -325,7 +462,20 @@ model.compile(optimizer=Adam(learning_rate=0.001),
               metrics=["accuracy"])
 \end{lstlisting}
 
-\note{Ejemplo de sintaxis combinada; para atribuir efectos, comenzar probando L2 y dropout por separado. Importaciones en notebook 15. Etiquetas one-hot de tres clases.}
+\note{Es la variante L2 del cuaderno. Comparar con la misma arquitectura sin penalización. Importaciones en notebook 15. Etiquetas one-hot de tres clases.}
+\end{frame}
+
+\begin{frame}[fragile]{Del cuaderno a una decisión de validación}
+Para comparar modelos con y sin L2, calcula la entropía cruzada sobre las mismas etiquetas y predicciones. Así la penalización de pesos queda fuera de la métrica.
+\begin{lstlisting}
+ce = CategoricalCrossentropy()
+for nombre, red in [("Base", model_baseline), ("L2", model_l2),
+                    ("Dropout", model_dropout), ("Parada", model_early)]:
+    p_val = red.predict(X_val, verbose=0)
+    print(nombre, float(ce(y_val, p_val)))
+\end{lstlisting}
+\actividad{En parejas}{Registra la métrica de cada variante y sus épocas de entrenamiento. Elige una configuración con validación y describe un error por clase en la prueba final.}
+\note{Usar después de la parte 3 del cuaderno como alternativa a la tabla de selección en prueba. Para los optimizadores de la parte 4 conservar el mismo criterio.}
 \end{frame}
 
 \begin{frame}{Diagnóstico antes de cambiar toda la red}
@@ -355,4 +505,29 @@ Pregunta final: ¿por qué una pérdida de entrenamiento menor no garantiza un m
 \note{}
 \end{frame}
 
+\begin{frame}{Verificación y discusión}
+\begin{enumerate}
+\item Sigue la ruta de $w$ a $\ell$ en el ejemplo escalar. ¿Qué derivadas multiplicas para obtener $\partial\ell/\partial w$?
+\item Al comparar L1, L2 y dropout, ¿qué cambia en la función objetivo o en las activaciones de la red?
+\item Ante el mismo gradiente, ¿qué información de pasos anteriores utiliza Adam? ¿Qué usaría SGD sin momentum?
+\end{enumerate}
+\medskip
+\actividad{Preguntas de entrevista}{La pérdida de entrenamiento baja suavemente, pero la de validación oscila. En otra red de 50 capas, los primeros gradientes rondan $10^{-10}$. Para cada caso, propón una hipótesis y una comprobación.}
+\note{Validación: revisar tamaño y composición de clases de la partición, inspeccionar pérdidas por clase y probar una tasa menor con la misma semilla. Gradientes: medir normas por capa, inspeccionar saturación, escalado e inicialización.}
+\end{frame}
+
+\begin{frame}{Preguntas de investigación y próxima clase}
+\textbf{Para investigar}
+\begin{itemize}
+\item ¿En qué escenarios elegirías L1, L2 o dropout?
+\item Con la arquitectura fija, ¿qué probarías para mejorar el desempeño?
+\item Si reduces a la mitad los datos de entrenamiento y mantienes la validación, ¿cómo cambia el efecto de regularizar?
+\end{itemize}
+\medskip
+\begin{caja}[greenbox]
+\textbf{Para la próxima clase}\\
+Realiza la actividad de clase invertida indicada en el aula virtual.
+\end{caja}
+\note{Clase15.pdf llama a la actividad «Redes Neuronales», pero el enlace impreso apunta a 04Est-ArbolDecision.pdf. Confirmar el recurso en el aula virtual antes de compartir un enlace directo.}
+\end{frame}
 \end{document}
