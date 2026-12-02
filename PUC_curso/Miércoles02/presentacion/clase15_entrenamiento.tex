@@ -71,27 +71,6 @@
 \tikzset{etapa/.style={draw=fondo,rounded corners,fill=fondo!4,align=center,
     minimum height=9mm,inner xsep=5pt}, avance/.style={->,thick,verde},
     regreso/.style={->,thick,naranja}}
-\newcommand{\cadenanumerica}[1]{%
-  \begin{center}
-  \begin{tikzpicture}[>=Latex,x=2.65cm,font=\small]
-    \node[etapa] (x) at (0,0) {Entrada\\$x=2$};
-    \node[etapa] (z) at (1,0) {Combinación\\$z=2$};
-    \node[etapa] (h) at (2,0) {ReLU\\$h=2$};
-    \node[etapa] (p) at (3,0) {Predicción\\$\hat y=1$};
-    \node[etapa] (l) at (4,0) {Pérdida\\$\ell=2$};
-    \foreach \a/\b in {x/z,z/h,h/p,p/l}{\draw[avance] (\a)--(\b);}
-    \ifnum#1>0
-      \draw[regreso] (l.south)--++(0,-.40)-|(p.south);
-      \node[below,text=naranja] at (3.5,-.73) {$\partial\ell/\partial\hat y=-2$};
-      \draw[regreso] (p.south)--++(0,-.40)-|(h.south);
-      \node[below,text=naranja] at (2.5,-.73) {$\partial\ell/\partial h=-1$};
-    \fi
-    \ifnum#1>1
-      \draw[regreso] (h.south)--++(0,-.40)-|(z.south);
-      \node[below,text=naranja] at (1.5,-.73) {$\partial\ell/\partial z=-1$};
-    \fi
-  \end{tikzpicture}
-  \end{center}}
 \begin{document}
 \begin{frame}[plain]
     \vspace{6mm}{\small CLASE 15\par}\vspace{6mm}
@@ -126,7 +105,7 @@
 
 \begin{frame}{Objetivos y recorrido}
 \begin{itemize}
-\item Deducir retropropagación con la regla de la cadena.
+\item Deducir retropropagación como diferenciación automática en modo inverso.
 \item Distinguir cálculo de gradientes y actualización de parámetros.
 \item Comparar SGD, momentum, RMSProp y Adam.
 \item Relacionar validación, regularización y parada temprana.
@@ -134,155 +113,264 @@
 \note{}
 \end{frame}
 
-\section{Retropropagación: derivar una composición}
-\begin{frame}{Dos recorridos por la misma red}
-\centering
-\begin{tikzpicture}[>=Latex,node distance=6mm,
-paso/.style={draw=fondo,rounded corners,fill=fondo!5,minimum height=10mm,text width=18mm,align=center}]
-\node[paso] (x) {Entrada\\$\bm x$};
-\node[paso,right=of x] (h) {Oculta\\$\bm h$};
-\node[paso,right=of h] (p) {Predicción\\$\hat{\bm y}$};
-\node[paso,right=of p] (l) {Pérdida\\$\mathcal L$};
-\draw[->,thick,verde] (x)--(h);\draw[->,thick,verde] (h)--(p);\draw[->,thick,verde] (p)--(l);
-\draw[->,thick,naranja] (l.south)--++(0,-0.7)-|(h.south);
-\node[text=naranja] at (3.9,-1.35) {Hacia atrás: regla de la cadena};
-\end{tikzpicture}\par\bigskip\raggedright
-\textbf{Forward pass:} calcula activaciones y pérdida.\par\medskip
-\textbf{Backward pass:} calcula derivadas respecto a los parámetros.
-\par\medskip\textbf{Optimizador:} usa esas derivadas para actualizar los parámetros.
-\note{}
-\end{frame}
-
-\begin{frame}{Una pasada hacia adelante, calculada a mano}
-Usamos una sola ruta de la red. La neurona oculta tiene activación ReLU y la salida es lineal. El dato es $x=2$, con etiqueta $y=3$.
-\[
- z=wx+b,\quad h=\max(0,z),\quad\hat y=vh+c,\quad
- \ell=\tfrac12(\hat y-y)^2.
-\]
-\cadenanumerica{0}
-\begin{caja}[greenbox]
-Con $w=1$, $b=0$, $v=0.5$ y $c=0$, la red predice $1$. Queda dos unidades por debajo de la etiqueta.
-\end{caja}
-\note{Ocultar el diagrama mientras el grupo calcula. El factor un medio simplifica la derivada y difiere de la convención del MSE de Keras.}
-\end{frame}
-
-\begin{frame}{Primero: derivar la salida}
-
-\cadenanumerica{1}
-\[\delta_{\rm salida}=\frac{\partial\ell}{\partial\hat y}=\hat y-y=-2.\]
-Como $\hat y=vh+c$:
-\[\frac{\partial\ell}{\partial v}=\delta_{\rm salida}h=-4,
-\quad\frac{\partial\ell}{\partial c}=\delta_{\rm salida}=-2,
-\quad\frac{\partial\ell}{\partial h}=\delta_{\rm salida}v=-1.\]
-\begin{caja}[greenbox]La derivada hacia la capa anterior se obtiene multiplicando por el peso de la conexión.\end{caja}
-\note{}
-\end{frame}
-
-\begin{frame}{Después: atravesar la activación y llegar a la entrada}
-
-\cadenanumerica{2}
-Para $z>0$, la pendiente de ReLU es $1$. Para $z<0$, es $0$. Aquí $z=2$:
-\[\delta_{\rm oculta}=\frac{\partial\ell}{\partial z}
-=\frac{\partial\ell}{\partial h}\operatorname{ReLU}'(z)=-1.\]
-\[\frac{\partial\ell}{\partial w}=\delta_{\rm oculta}x=-2,
-\qquad\frac{\partial\ell}{\partial b}=\delta_{\rm oculta}=-1.\]
-\actividad{Piensa}{Si $z<0$, ¿qué pasaría con los gradientes de $w$ y $b$ en este ejemplo?}
-\note{ReLU no es diferenciable en cero; los frameworks adoptan una convención para ese punto. Si una unidad permanece en la zona negativa para todos los datos, puede dejar de aprender por esta ruta.}
-\end{frame}
-
-\begin{frame}{Un paso con todos los gradientes calculados}
-
-Con $\eta=0.1$ y usando los parámetros anteriores en todas las derivadas:
-\[w'=1.2,\quad b'=0.1,\quad v'=0.9,\quad c'=0.2.\]
-Nueva pasada hacia adelante:
-\[z'=2.5,\quad h'=2.5,\quad\hat y'=2.45,
-\quad\ell'=\tfrac12(2.45-3)^2=0.15125.\]
-\begin{caja}[greenbox]Retropropagación calcula gradientes; descenso del gradiente actualiza parámetros.\end{caja}
-No sustituimos pesos recién actualizados dentro de la misma pasada hacia atrás.
-\note{}
-\end{frame}
-
-\begin{frame}{La misma idea para muchas capas}
-
-\[\bm a^{(0)}=\bm x,\quad
-\bm z^{(l)}=(W^{(l)})^\top\bm a^{(l-1)}+\bm b^{(l)},
-\quad\bm a^{(l)}=\sigma_l(\bm z^{(l)}).\]
-\[\bm\delta^{(l)}=
-\bigl(W^{(l+1)}\bm\delta^{(l+1)}\bigr)\odot\sigma'_l(\bm z^{(l)}).\]
-\[\frac{\partial\ell}{\partial W^{(l)}}=
-\bm a^{(l-1)}(\bm\delta^{(l)})^\top,
-\qquad \frac{\partial\ell}{\partial\bm b^{(l)}}=\bm\delta^{(l)}.\]
-$\odot$: producto componente a componente. Para un lote, promediamos sus gradientes.
-\note{Convención: W de dimensión n_anterior por n_actual y vectores columna. Para BCE+sigmoide o CE+softmax, delta de salida es p-y por observación. La recurrencia escrita supone activaciones ocultas componente a componente; no sustituir la derivada de softmax por una derivada escalar.}
-\end{frame}
-
-\begin{frame}{¿Cuánto gradiente llega a la primera capa?}
-Supongamos que el gradiente que llega desde la salida vale $1$ y que cada paso hacia atrás lo multiplica por $0.1$. Sigue el recorrido de derecha a izquierda.
+\section{Retropropagación y diferenciación automática}
+\begin{frame}{Forward pass: una red es una composición de funciones}
+\begin{equation}
+ \bm y=(f_K\circ f_{K-1}\circ\cdots\circ f_1)(\bm x)
+ =f_K\bigl(f_{K-1}(\cdots(f_1(\bm x))\cdots)\bigr).
+ \tag{5.111}
+\end{equation}
 \begin{center}
-\begin{tikzpicture}[>=Latex,x=2.7cm,font=\small]
- \foreach \i/\valor in {0/{10^{-4}},1/{10^{-3}},2/{10^{-2}},3/{10^{-1}},4/1}{
-   \node[etapa] (g\i) at (\i,0) {$\valor$};}
- \foreach \a/\b in {4/3,3/2,2/1,1/0}{\draw[regreso] (g\a)--node[above] {$\times0.1$} (g\b);}
- \node[below=2mm of g4] {Salida};\node[below=2mm of g0] {Capa anterior};
-\end{tikzpicture}
+\includegraphics[width=.94\linewidth,height=2.8cm,keepaspectratio]{forward_pass.png}
 \end{center}
-\actividad{Predice}{Tras diez factores iguales, ¿qué tamaño tendrá el gradiente? ¿Qué observarías al actualizar los primeros pesos?}
-\note{Resultado: 10 elevado a menos 10. El ejemplo supone un factor local constante. En una red real intervienen pesos, derivadas de las activaciones y varias rutas. Medir normas de gradiente por capa e inspeccionar activaciones e inicialización.}
+\begin{caja}[greenbox]
+Cada capa transforma la salida de la anterior y tiene sus propios parámetros $A_i,b_i$.
+La pasada hacia adelante calcula y guarda los valores intermedios hasta obtener la pérdida $L$.
+\end{caja}
+{\scriptsize Fuente: MML, §5.6.1, ecuación 5.111 y figura 5.8, pp. 159--160.}
+\note{Se conserva la notación de la ecuación 5.111 del libro. En esa ecuación y denota la salida de la composición; para distinguir predicción de etiqueta en el resto de la clase usamos y sombrero para la predicción. La pérdida compara esa predicción con la etiqueta. Forward pass evalúa valores: no confundir con forward-mode AD.}
 \end{frame}
+
+\begin{frame}{Backward pass: recorrer la composición en sentido inverso}
+\begin{center}
+\includegraphics[width=.94\linewidth,height=2.8cm,keepaspectratio]{backwardpass.png}
+\end{center}
+\begin{itemize}
+\item Partimos de la pérdida $L$ y aplicamos la regla de la cadena hacia las capas anteriores.
+\item Reutilizamos los valores del forward pass y las derivadas ya calculadas para obtener $\partial L/\partial A_i$ y $\partial L/\partial b_i$.
+\item Si hay varias rutas hacia la pérdida, sumamos sus contribuciones.
+\end{itemize}
+\begin{caja}[orangebox]
+Retropropagar calcula gradientes. El optimizador los usa después para actualizar los parámetros.
+\end{caja}
+{\scriptsize Fuente: MML, §5.6.1, figura 5.9, p. 161.}
+\note{Seguir las flechas rojas desde L. No se invierte la función de cada capa: se propagan derivadas. La pérdida escalar inicia el recorrido con derivada respecto a sí misma igual a uno. Antes de escribir las cadenas por capas, trabajar el ejemplo de un grafo pequeño.}
+\end{frame}
+
+\begin{frame}{Ejemplo: una función, varias rutas}
+\vspace{-2mm}
+\[
+ f(x)=\sqrt{x^2+\exp(x^2)}+\cos\!\bigl(x^2+\exp(x^2)\bigr).
+\]
+\begin{columns}[c,onlytextwidth]
+\column{.48\linewidth}
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[>=Latex,x=2cm,y=1cm,font=\small]
+\node[etapa] (x) at (0,0) {$x$};
+\node[etapa] (a) at (1,0) {$a=x^2$};
+\node[etapa] (b) at (2,1) {$b=\exp(a)$};
+\node[etapa] (c) at (3,0) {$c=a+b$};
+\node[etapa] (d) at (4,1) {$d=\sqrt c$};
+\node[etapa] (e) at (4,-1) {$e=\cos c$};
+\node[etapa] (f) at (5.3,0) {$f=d+e$};
+\foreach \u/\v in {x/a,a/b,a/c,b/c,c/d,c/e,d/f,e/f}{\draw[avance] (\u)--(\v);}
+\end{tikzpicture}}
+\par\medskip\raggedright\small
+Guardar los valores de $a,b,c,d,e$.
+En el regreso, sumar las contribuciones de las ramas.
+\column{.50\linewidth}
+\small
+\begin{align}
+ \frac{\partial f}{\partial c}
+ &=\frac{\partial f}{\partial d}\frac{\partial d}{\partial c}
+  +\frac{\partial f}{\partial e}\frac{\partial e}{\partial c} \tag{5.135}\\
+ \frac{\partial f}{\partial b}
+ &=\frac{\partial f}{\partial c}\frac{\partial c}{\partial b} \tag{5.136}\\
+ \frac{\partial f}{\partial a}
+ &=\frac{\partial f}{\partial b}\frac{\partial b}{\partial a}
+  +\frac{\partial f}{\partial c}\frac{\partial c}{\partial a} \tag{5.137}\\
+ \frac{\partial f}{\partial x}
+ &=\frac{\partial f}{\partial a}\frac{\partial a}{\partial x}. \tag{5.138}
+\end{align}
+\end{columns}
+\actividad{Ahora ustedes}{Calculen las derivadas locales de cada operación. Sustituyan en (5.135)--(5.138) para obtener $df/dx$ y evalúen en $x=1$.}
+{\scriptsize Fuente: MML, §5.6.2, ejemplo 5.14, figura 5.11 y ecuaciones 5.135--5.138, pp. 162--163.}
+\note{Dar tiempo de trabajo antes de corregir en pizarra. Derivadas locales: da/dx=2x, db/da=exp(a), dc/da=dc/db=1, dd/dc=1/(2 sqrt(c)), de/dc=-sin(c), df/dd=df/de=1. Resultado: df/dx=2x(1+exp(a))(1/(2 sqrt(c))-sin(c)). En x=1: f=1.09001221, df/dc=0.80454937, df/da=2.99154130, df/dx=5.98308260. No proyectar una solución adicional antes de que calculen. Las antiguas diapositivas de derivadas locales, acumulación resuelta y comprobación numérica se retiran; sus respuestas quedan aquí y en la guía.}
+\end{frame}
+
+\begin{frame}{Regla de la cadena para una red neuronal}
+\small
+Notación de MML: $\bm f^0=\bm x$, $\bm f^j=\sigma_j(A_{j-1}\bm f^{j-1}+\bm b_{j-1})$,
+$\bm\theta_i=\{A_i,\bm b_i\}$.
+\begin{align}
+ \frac{\partial L}{\partial\bm\theta_{K-1}}
+ &=\frac{\partial L}{\partial\bm f^K}
+   \frac{\partial\bm f^K}{\partial\bm\theta_{K-1}} \tag{5.115}\\
+ \frac{\partial L}{\partial\bm\theta_{K-2}}
+ &=\frac{\partial L}{\partial\bm f^K}
+   \frac{\partial\bm f^K}{\partial\bm f^{K-1}}
+   \frac{\partial\bm f^{K-1}}{\partial\bm\theta_{K-2}} \tag{5.116}\\
+ \frac{\partial L}{\partial\bm\theta_{K-3}}
+ &=\frac{\partial L}{\partial\bm f^K}
+   \frac{\partial\bm f^K}{\partial\bm f^{K-1}}
+   \frac{\partial\bm f^{K-1}}{\partial\bm f^{K-2}}
+   \frac{\partial\bm f^{K-2}}{\partial\bm\theta_{K-3}} \tag{5.117}\\
+ \frac{\partial L}{\partial\bm\theta_i}
+ &=\frac{\partial L}{\partial\bm f^K}
+   \frac{\partial\bm f^K}{\partial\bm f^{K-1}}\cdots
+   \frac{\partial\bm f^{i+2}}{\partial\bm f^{i+1}}
+   \frac{\partial\bm f^{i+1}}{\partial\bm\theta_i}. \tag{5.118}
+\end{align}
+\begin{caja}[greenbox]
+Cada paso hacia una capa anterior reutiliza la cadena ya calculada y añade las derivadas locales necesarias.
+\end{caja}
+{\scriptsize Fuente: MML, §5.6.1, ecuaciones 5.115--5.118, p. 160.}
+\note{Mantener el orden de los factores del libro: en general son jacobianos y el producto no es conmutativo. Señalar el prefijo común de las cadenas. f con superíndice denota la salida de una capa, no una potencia; theta i agrupa los parámetros de la transformación que produce f elevado a i+1. La diapositiva posterior de deltas expresa esta misma cadena para capas afines y activaciones componente a componente, no una deducción independiente.}
+\end{frame}
+
+
+\begin{frame}{Ejemplo: una neurona oculta y un paso del optimizador}
+\begin{columns}[T,onlytextwidth]
+\column{.47\linewidth}
+\textbf{Red y datos del ejemplo}
+\[
+z=wx+b,\quad h=\operatorname{ReLU}(z),\quad \hat y=vh+c.
+\]
+\small
+$w$: peso de entrada a la neurona oculta.\par\smallskip
+$v$: peso de la neurona oculta a la salida.\par\smallskip
+$b,c$: sesgos de la neurona oculta y de salida.
+\[
+x=2,\quad y=3,\quad (w,b,v,c)=(1,0,0.5,0).
+\]
+\[
+z=h=2,\quad \hat y=1,\quad
+\ell=\tfrac12(\hat y-y)^2=2.
+\]
+\column{.50\linewidth}
+\textbf{Gradientes y actualización}
+\small
+\[
+\left(\frac{\partial\ell}{\partial w},
+      \frac{\partial\ell}{\partial b},
+      \frac{\partial\ell}{\partial v},
+      \frac{\partial\ell}{\partial c}\right)=(-2,-1,-4,-2).
+\]
+Para cada $\theta\in\{w,b,v,c\}$, con $\eta=0.1$:
+\[
+\theta'=\theta-\eta\frac{\partial\ell}{\partial\theta}.
+\]
+\[
+ (w',b',v',c')=(1.2,\,0.1,\,0.9,\,0.2).
+\]
+Nueva evaluación:
+\[
+z'=h'=2.5,\quad\hat y'=2.45,\quad\ell'=0.15125.
+\]
+\end{columns}
+\medskip
+\begin{caja}[greenbox]
+Retropropagación calcula los gradientes con los parámetros iniciales.
+Después, el optimizador actualiza todos los parámetros.
+\end{caja}
+\note{Este paso enlaza con la sección de optimización. No volver a deducir la regla de la cadena: ya se obtuvo en el grafo de MML. Una tasa diferente no garantiza que la pérdida baje en cada paso.}
+\end{frame}
+
 
 \section{Optimización: cómo usar los gradientes}
-\begin{frame}{SGD y lotes: recordar qué cuenta como un paso}
-
-\[\bm g_t=\frac1{|B_t|}\sum_{i\in B_t}\nabla_{\bm\theta}\ell_i,
-\qquad\bm\theta_{t+1}=\bm\theta_t-\eta\bm g_t.\]
-\begin{caja}
-\textbf{Epoch:} recorrer el entrenamiento una vez.
-\textbf{Batch size:} número de observaciones por lote.
-\textbf{Update:} modificar parámetros tras calcular el gradiente de un lote.
-\end{caja}
-\begin{center}
-\begin{tikzpicture}[>=Latex,x=4cm,font=\small]
-\foreach \i/\num in {0/1,1/2,2/3}{
- \node[etapa] (b\i) at (\i,0) {Lote \num: 10 datos\\Actualizar $\bm\theta$};}
-\draw[avance] (b0)--(b1);\draw[avance] (b1)--(b2);
-\end{tikzpicture}
-\end{center}
-Una época con 30 observaciones y lotes de 10 produce tres actualizaciones.
-\note{}
-\end{frame}
-
-\begin{frame}{Momentum: acumular una dirección}
-
-\[\bm v_t=\mu\bm v_{t-1}-\eta\bm g_t,\qquad
-\bm\theta_{t+1}=\bm\theta_t+\bm v_t.\]
+\begin{frame}{SGD: descender con el gradiente de un lote}
+Actualiza los parámetros en sentido opuesto al gradiente estimado con una observación o un minilote elegido del entrenamiento.
+\[
+\bm g_t=\frac1{|B_t|}\sum_{i\in B_t}
+\nabla_{\bm\theta}\ell_i(\bm\theta_t),
+\qquad \bm\theta_{t+1}=\bm\theta_t-\eta\bm g_t.
+\]
+\small
+\begin{tabular}{p{.23\linewidth}p{.70\linewidth}}
+\toprule
+Término & Significado\\\midrule
+$t$, $\bm\theta_t$ & Paso de actualización y vector de pesos y sesgos antes del paso.\\[1mm]
+$B_t$, $|B_t|$ & Lote del paso $t$ y número de observaciones que contiene.\\[1mm]
+$\ell_i$, $\nabla_{\bm\theta}\ell_i$ & Pérdida del dato $i$ y sus derivadas parciales respecto a los parámetros.\\[1mm]
+$\bm g_t$, $\eta>0$ & Gradiente promedio del lote y tasa que controla el tamaño del paso.\\[1mm]
+$\bm\theta_{t+1}$ & Parámetros después de la actualización.\\\bottomrule
+\end{tabular}
+\medskip
 \begin{caja}[greenbox]
-El paso combina el gradiente actual con parte del desplazamiento anterior.
+Una época recorre todos los datos de entrenamiento. Con 30 datos y lotes de 10 hay tres actualizaciones por época.
 \end{caja}
-Puede reducir oscilaciones y sostener avance en direcciones consistentes.
-\par\medskip En el notebook: SGD con tasa 0.01 y momentum 0.9.
-\note{Esta es la convención de velocidad con tasa incluida. Otras fuentes guardan promedios de gradientes y escriben fórmulas equivalentes con otra escala. No comparar sin identificar la convención.}
+\note{La variante presentada es SGD con minilotes; con un solo dato por paso se obtiene SGD por observación y con todo el entrenamiento, descenso por lote completo. Para los cuatro métodos usar t=1,2,..., con theta 1 como parámetros iniciales. El gradiente siempre se calcula en theta t. Muestrear o barajar los datos por época según el protocolo de entrenamiento.}
 \end{frame}
 
-\begin{frame}{RMSProp: adaptar la escala por parámetro}
-
-\[\bm s_t=\rho\bm s_{t-1}+(1-\rho)\bm g_t\odot\bm g_t,\]
-\[\bm\theta_{t+1}=\bm\theta_t-
-\eta\frac{\bm g_t}{\sqrt{\bm s_t}+\epsilon}.\]
-\begin{caja}Mantiene un promedio de gradientes al cuadrado para ajustar la escala de cada componente del paso.\end{caja}
-Las operaciones son componente a componente; $\epsilon$ evita dividir por cero.
-\note{Fórmula conceptual: la ubicación exacta de epsilon puede variar por implementación. La tasa global sigue siendo un hiperparámetro; adaptar escalas no garantiza un mínimo global.}
+\begin{frame}{Momentum: conservar parte del desplazamiento anterior}
+Combina el gradiente actual con memoria del movimiento previo. Puede reducir oscilaciones y mantener el avance en direcciones consistentes.
+\[
+\bm u_t=\mu\bm u_{t-1}-\eta\bm g_t,
+\qquad \bm\theta_{t+1}=\bm\theta_t+\bm u_t,
+\qquad \bm u_0=\bm0.
+\]
+\small
+\begin{tabular}{p{.23\linewidth}p{.70\linewidth}}
+\toprule
+Término & Significado\\\midrule
+$t$, $\bm\theta_t$ & Paso de actualización y vector actual de pesos y sesgos.\\[1mm]
+$\bm g_t$, $\eta>0$ & Gradiente promedio del lote actual y tasa de aprendizaje.\\[1mm]
+$\bm u_{t-1}$, $\bm u_t$ & Desplazamiento anterior y nuevo desplazamiento aplicado a los parámetros.\\[1mm]
+$0\leq\mu<1$ & Memoria: valores mayores conservan más del movimiento anterior.\\[1mm]
+$\bm u_0=\bm0$ & Al iniciar, no hay desplazamiento acumulado.\\\bottomrule
+\end{tabular}
+\medskip
+\begin{caja}[greenbox]
+Si $\mu=0$, recuperamos SGD sin momentum. En el notebook: $\eta=0.01$, $\mu=0.9$.
+\end{caja}
+\note{Se usa u para el desplazamiento y así no confundirlo con el peso escalar v del ejemplo neuronal. Convención de velocidad con la tasa incluida: no introducir un factor 1-mu en esta ecuación. Otras fuentes promedian gradientes y usan otra escala. La trayectoria de la gráfica siguiente conserva los mismos valores, porque solo cambia el nombre del estado.}
 \end{frame}
 
-\begin{frame}{Adam: combinar dirección y escala adaptativa}
+\begin{frame}{RMSProp: ajustar la escala del paso por parámetro}
+Divide cada componente del gradiente por una medida reciente de su magnitud. Así modera el paso en componentes con gradientes grandes.
+\[
+\bm s_t=\rho\bm s_{t-1}+(1-\rho)(\bm g_t\odot\bm g_t),
+\qquad
+\bm\theta_{t+1}=\bm\theta_t-\eta\frac{\bm g_t}{\sqrt{\bm s_t}+\epsilon}.
+\]
+\small
+\begin{tabular}{p{.23\linewidth}p{.70\linewidth}}
+\toprule
+Término & Significado\\\midrule
+$t$, $\bm\theta_t$ & Paso de actualización y vector actual de pesos y sesgos.\\[1mm]
+$\bm g_t$, $\eta>0$ & Gradiente promedio del lote y tasa global de aprendizaje.\\[1mm]
+$\bm s_t$, $\bm s_0=\bm0$ & Promedio móvil de gradientes al cuadrado; comienza en cero.\\[1mm]
+$0\leq\rho<1$ & Memoria del promedio: pondera el estado anterior y el cuadrado actual.\\[1mm]
+$\odot$, $\sqrt{\bm s_t}$ & Producto y raíz componente a componente.\\[1mm]
+$\epsilon>0$ & Constante pequeña que estabiliza la división y evita dividir por cero.\\\bottomrule
+\end{tabular}
+\medskip
+La división también es componente a componente; $\eta$ sigue siendo un hiperparámetro.
+\note{Fórmula conceptual con epsilon fuera de la raíz. Su ubicación y otros detalles pueden variar por implementación. Esta versión es RMSProp sin momentum ni centrado. No garantiza un mínimo global ni sustituye el ajuste de la tasa con validación.}
+\end{frame}
 
-\[\bm m_t=\beta_1\bm m_{t-1}+(1-\beta_1)\bm g_t,\qquad
-\bm s_t=\beta_2\bm s_{t-1}+(1-\beta_2)\bm g_t^2.\]
-Con estados iniciales cero, corregimos el sesgo inicial:
-\[\hat{\bm m}_t=\frac{\bm m_t}{1-\beta_1^t},\quad
-\hat{\bm s}_t=\frac{\bm s_t}{1-\beta_2^t},\quad
-\bm\theta_{t+1}=\bm\theta_t-\eta\frac{\hat{\bm m}_t}{\sqrt{\hat{\bm s}_t}+\epsilon}.\]
-\begin{caja}[yellowbox]Adam adapta el paso, pero todavía necesita una tasa de aprendizaje y validación.\end{caja}
-\note{Cuadrado, raíz y división componente a componente. Fórmula pedagógica de Adam; detalles de epsilon pueden variar por implementación. No asumir que Adam siempre supera SGD.}
+\begin{frame}{Adam: promediar la dirección y adaptar la escala}
+Combina un promedio de gradientes con otro de sus cuadrados y corrige el efecto de iniciar ambos en cero.
+\small
+\begin{columns}[T,onlytextwidth]
+\column{.53\linewidth}
+\textbf{Ecuaciones del paso}
+\begin{align*}
+\bm m_t&=\beta_1\bm m_{t-1}+(1-\beta_1)\bm g_t,\\
+\bm s_t&=\beta_2\bm s_{t-1}+(1-\beta_2)(\bm g_t\odot\bm g_t),\\
+\hat{\bm m}_t&=\frac{\bm m_t}{1-\beta_1^t},\qquad
+\hat{\bm s}_t=\frac{\bm s_t}{1-\beta_2^t},\\
+\bm\theta_{t+1}&=\bm\theta_t-\eta
+\frac{\hat{\bm m}_t}{\sqrt{\hat{\bm s}_t}+\epsilon}.
+\end{align*}
+Inicialización: $\bm m_0=\bm s_0=\bm0$.
+\column{.44\linewidth}
+\textbf{Significado de los estados}
+\begin{itemize}
+\item $\bm m_t$: promedio móvil del gradiente; resume su dirección.
+\item $\bm s_t$: promedio móvil del gradiente al cuadrado; fija su escala.
+\item $\beta_1,\beta_2\in[0,1)$: memoria de cada promedio.
+\item $\hat{\bm m}_t,\hat{\bm s}_t$: promedios corregidos por el inicio en cero.
+\item $\epsilon>0$: estabiliza el denominador.
+\end{itemize}
+\end{columns}
+\medskip
+\begin{caja}
+$t=1,2,\ldots$: paso; $\bm\theta_t$: pesos y sesgos; $\bm g_t$: gradiente promedio del lote;
+$\eta>0$: tasa global. $\beta_1^t,\beta_2^t$ son potencias. Producto $\odot$, raíz y división actúan componente a componente.
+\end{caja}
+\note{Las correcciones compensan el sesgo hacia cero de los promedios inicializados en cero; no se refieren a los sesgos b de las neuronas. Valores habituales: beta 1 de 0.9 y beta 2 de 0.999. Esta es la fórmula pedagógica de Adam, sin weight decay; detalles de epsilon pueden variar por implementación. Adam también necesita ajustar eta con validación y no siempre supera SGD.}
 \end{frame}
 
 \begin{frame}{Cuatro trayectorias hacia el mismo mínimo}
@@ -330,6 +418,28 @@ Para $\ell(w)=w^2/2$, el gradiente es $w$ y el mínimo está en $0$. Todos parte
 \centering\includegraphics[width=\linewidth,height=4cm,keepaspectratio]{sobreajuste.pdf}\par\medskip
 \raggedright\small Las curvas son conceptuales. La mejor época de validación puede ocurrir antes de la menor pérdida de entrenamiento.
 \note{}
+\end{frame}
+
+\begin{frame}{¿Cómo reducir el sobreajuste?}
+Si la pérdida de entrenamiento baja mientras la de validación aumenta, probaremos tres estrategias para mejorar la generalización:
+\medskip
+\begin{caja}
+\textbf{Regularización L1 o L2}\\[1mm]
+Añadir una penalización a los pesos para limitar la complejidad del modelo.
+\end{caja}
+\medskip
+\begin{caja}
+\textbf{Dropout}\\[1mm]
+Enmascarar al azar activaciones durante el entrenamiento para reducir la dependencia de unas pocas neuronas.
+\end{caja}
+\medskip
+\begin{caja}
+\textbf{Early stopping}\\[1mm]
+Detener el entrenamiento cuando la validación deja de mejorar y recuperar los mejores pesos observados.
+\end{caja}
+\medskip
+\textbf{Elegimos con validación y evaluamos el modelo final en test.}
+\note{Diapositiva de transición: presentar las tres opciones sin adelantar las ecuaciones de las siguientes diapositivas. Dropout y early stopping también se consideran formas de regularización en sentido amplio. Probar inicialmente una técnica por vez y decidir con validación; ninguna garantiza una mejora en todos los problemas.}
 \end{frame}
 
 \begin{frame}{L1 y L2: penalizar pesos grandes}
@@ -399,84 +509,6 @@ En inferencia no se aplica esta máscara. La escala anterior preserva la activac
 \note{Dropout y otras diferencias entre modo entrenamiento e inferencia pueden explicarlo; también revisar cómo se promedian las métricas. No concluir que siempre ocurre ni que cualquier diferencia se debe a dropout.}
 \end{frame}
 
-\begin{frame}[fragile]{Early stopping: decidir cuándo detenerse}
-\begin{lstlisting}
-early = EarlyStopping(
-    monitor="val_loss", patience=20,
-    restore_best_weights=True)
-history = model.fit(
-    X_train, y_train, validation_data=(X_val, y_val),
-    epochs=200, batch_size=32, callbacks=[early])
-\end{lstlisting}
-\begin{caja}[greenbox]
-Paciencia: número de épocas sin mejora antes de parar. Se restauran los pesos de la mejor época observada.
-\end{caja}
-
-\note{Se monitorea validación, nunca el test. La parada ocurre después de la mejor época por la paciencia; no confundir la línea de detención con el mínimo. El criterio exacto también depende de min_delta y mode.}
-\end{frame}
-
-\begin{frame}{¿Cuándo parar y qué pesos recuperar?}
-\centering
-\begin{tikzpicture}[>=Latex,x=1.8cm,y=1cm,font=\small]
-\draw[->,fondo!55] (-.55,0)--(5.6,0) node[right] {Época};
-\foreach \i/\perdida in {0/0.62,1/0.49,2/0.44,3/0.46,4/0.45,5/0.48}{
- \fill[fondo] (\i,0) circle(2pt);\node[below] at (\i,0) {\the\numexpr\i+1\relax};
- \node[above] at (\i,.2) {$\perdida$};}
-\node[above,text=verde] at (2,.78) {Menor pérdida};
-\draw[avance] (2,.8)--(2,.56);
-\node[above,text=naranja] at (5,.78) {Parada};
-\draw[regreso] (5,.8)--(5,.56);
-\draw[regreso] (5,-.45)--++(0,-.35)-|(2,-.45);
-\node[below] at (3.5,-.82) {Recuperar pesos de la época 3};
-\end{tikzpicture}\par\bigskip\raggedright
-Ejemplo con pérdida de validación, paciencia de 3 épocas y mejora mínima de 0. Después de la época 3 hay tres épocas consecutivas sin un nuevo mínimo.
-\note{Con restore_best_weights=True se recuperan los pesos del mínimo observado. El cuaderno usa paciencia 20. Preguntar qué cambia si la pérdida de la época 5 fuera 0.43.}
-\end{frame}
-
-\section{Práctica y verificación}
-\begin{frame}{Notebook 15: un experimento por técnica}
-\begin{itemize}
-\item Abre \href{https://github.com/andres-merino/AprendizajeAutomaticoInicial-05-N0105/blob/main/2-Notebooks/15-Entrenamiento-Redes.ipynb}{\underline{15-Entrenamiento-Redes.ipynb}}. Predice \texttt{Stage} a partir de seis atributos de Pokémon con la red $6\to64\to32\to16\to3$.
-\item Separar 60/20/20 antes de ajustar StandardScaler; estratificar.
-\item Comparar baseline, L2, dropout y early stopping manteniendo el resto fijo.
-\item En la parte de optimizadores, conservar arquitectura e inicialización.
-\item Evaluar una sola vez en prueba después de elegir con validación.
-\end{itemize}
-\note{El notebook original ajusta StandardScaler antes de dividir: aplicar la corrección descrita en la guía docente. Las celdas 16 a 26 definen y entrenan las variantes; las celdas 32 a 36 comparan optimizadores. No hay una ejecución manual de backprop en el original: usar el ejemplo de estas diapositivas.}
-\end{frame}
-
-\begin{frame}[fragile]{Una capa regularizada en Keras}
-\begin{lstlisting}
-model = Sequential([
-    Input(shape=(6,)),
-    Dense(64, activation="relu",
-          kernel_regularizer=l2(0.01)),
-    Dense(32, activation="relu",
-          kernel_regularizer=l2(0.01)),
-    Dense(16, activation="relu",
-          kernel_regularizer=l2(0.01)),
-    Dense(3, activation="softmax")
-])
-model.compile(optimizer=Adam(learning_rate=0.001),
-              loss=CategoricalCrossentropy(),
-              metrics=["accuracy"])
-\end{lstlisting}
-
-\note{Es la variante L2 del cuaderno. Comparar con la misma arquitectura sin penalización. Importaciones en notebook 15. Etiquetas one-hot de tres clases.}
-\end{frame}
-
-\begin{frame}[fragile]{Del cuaderno a una decisión de validación}
-Para comparar modelos con y sin L2, calcula la entropía cruzada sobre las mismas etiquetas y predicciones. Así la penalización de pesos queda fuera de la métrica.
-\begin{lstlisting}
-ce = CategoricalCrossentropy()
-for nombre, red in [("Base", model_baseline), ("L2", model_l2),
-                    ("Dropout", model_dropout), ("Parada", model_early)]:
-    p_val = red.predict(X_val, verbose=0)
-    print(nombre, float(ce(y_val, p_val)))
-\end{lstlisting}
-\actividad{En parejas}{Registra la métrica de cada variante y sus épocas de entrenamiento. Elige una configuración con validación y describe un error por clase en la prueba final.}
-\note{Usar después de la parte 3 del cuaderno como alternativa a la tabla de selección en prueba. Para los optimizadores de la parte 4 conservar el mismo criterio.}
-\end{frame}
 
 \begin{frame}{Diagnóstico antes de cambiar toda la red}
 \small
@@ -494,7 +526,7 @@ Son hipótesis de diagnóstico, no conclusiones automáticas.
 \begin{frame}{Cierre: explicar el ciclo completo}
 \begin{itemize}
 \item La pasada hacia adelante produce predicciones y pérdida.
-\item Retropropagación aplica la regla de la cadena para calcular gradientes.
+\item Retropropagación reutiliza valores y acumula contribuciones: AD en modo inverso.
 \item El optimizador transforma los gradientes en actualizaciones.
 \item La validación orienta decisiones; la regularización controla el sobreajuste.
 \item La prueba estima el desempeño final en datos reservados.
@@ -507,7 +539,7 @@ Pregunta final: ¿por qué una pérdida de entrenamiento menor no garantiza un m
 
 \begin{frame}{Verificación y discusión}
 \begin{enumerate}
-\item Sigue la ruta de $w$ a $\ell$ en el ejemplo escalar. ¿Qué derivadas multiplicas para obtener $\partial\ell/\partial w$?
+\item En el ejemplo 5.14, ¿por qué $\partial f/\partial a$ suma dos contribuciones? ¿Cómo se aplica esa regla a un peso compartido por varias rutas de una red?
 \item Al comparar L1, L2 y dropout, ¿qué cambia en la función objetivo o en las activaciones de la red?
 \item Ante el mismo gradiente, ¿qué información de pasos anteriores utiliza Adam? ¿Qué usaría SGD sin momentum?
 \end{enumerate}
