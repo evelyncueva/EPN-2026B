@@ -1,0 +1,79 @@
+\documentclass[10pt]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+% Evitar caracteres activos (< y >) al convertir desigualdades a Moodle XML.
+\usepackage[spanish,shorthands=off]{babel}
+
+\makeatletter
+\def\input@path{{../reactivos_calculo/}}
+\makeatother
+\usepackage{aleph-comandos}
+\usepackage{moodle}
+% Se recomienda leer la documentación de estos
+% paquetes en https://www.alephsub0.org/recursos/
+
+% -- Paquetes adicionales
+\usepackage{amssymb}
+\usepackage{mathpazo}
+
+% -- Datos
+\title{Reactivos de Cálculo Diferencial\\Economía 2026-B}
+\author{Evelyn Cueva}
+
+\usepackage[margin=2cm]{geometry}
+
+\date{3 de diciembre de 2026}
+\begin{document}
+\maketitle
+\begin{quiz}{Economia-2026B-Calculo-Diferencial}
+\begin{multi}[single=true,shuffle=false,penalty=0]{economia-2026B-calculo-01}
+Sea
+\[
+f(x)=\begin{cases}
+\dfrac{x^2-4}{x-2},&x\neq 2,\\
+k,&x=2.
+\end{cases}
+\]
+¿Para qué valor de $k$ es continua $f$ en $x=2$?
+\item[fraction=0] $k=0$.
+\item* $k=4$.
+\item[fraction=0] $k=2$.
+\item[fraction=0] No existe un valor de $k$ que haga continua a $f$ en $x=2$.
+\end{multi}
+
+\begin{multi}[single=true,shuffle=false,penalty=0]{economia-2026B-calculo-02}
+La ecuación $x^2+xy+y^2=3$ define localmente a $y$ como una
+función diferenciable de $x$ alrededor de $(1,1)$. ¿Cuál es la pendiente de
+la recta tangente en ese punto?
+\item[fraction=0] $1$.
+\item[fraction=0] $-\dfrac{1}{2}$.
+\item* $-1$.
+\item[fraction=0] $0$.
+\end{multi}
+
+\clearpage
+\begin{multi}[single=true,shuffle=false,penalty=0]{economia-2026B-calculo-03}
+Una función $f$ es continua en $[0,3]$ y diferenciable en $(0,3)$.
+Se sabe que $f'(x)<0$ para $0<x<1$ y que $f'(x)>0$ para $1<x<3$.
+Sin conocer una fórmula para $f$, ¿cuál de las siguientes afirmaciones
+es necesariamente verdadera?
+\item[fraction=0] $f$ alcanza su máximo absoluto en $x=1$.
+\item* $f$ alcanza su mínimo absoluto en $x=1$.
+\item[fraction=0] $f(0)<f(1)$.
+\item[fraction=0] $f(3)<f(1)$.
+\end{multi}
+
+\begin{multi}[single=true,shuffle=false,penalty=0]{economia-2026B-calculo-04}
+Una función $f$ es continua en $[0,2]$ y diferenciable en $(0,2)$.
+Se sabe que $f(0)=-1$, $f(2)=3$ y $f'(x)>0$ para todo $x\in(0,2)$.
+¿Qué se puede concluir sobre las soluciones de $f(x)=0$ en $(0,2)$?
+\item[fraction=0] No existe ninguna solución.
+\item[fraction=0] Existe al menos una solución, pero las condiciones
+    no permiten determinar si es única.
+\item[fraction=0] Existen al menos dos soluciones distintas.
+\item* Existe exactamente una solución.
+\end{multi}
+
+\end{quiz}
+\end{document}

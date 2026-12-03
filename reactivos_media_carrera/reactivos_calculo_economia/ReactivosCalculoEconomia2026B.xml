@@ -1,0 +1,123 @@
+<?xml version='1.0' encoding='utf-8'?>
+<quiz>
+  <question type="category">
+    <category>
+      <text>$course$/Economia-2026B/Calculo-Diferencial</text>
+    </category>
+  </question>
+  <question type="multichoice">
+    <name>
+      <text>economia-2026B-calculo-01</text>
+    </name>
+    <questiontext format="plain_text">
+      <text>Sea
+\[
+f(x)=\begin{cases}
+\dfrac{x^2-4}{x-2},&amp;x\neq 2,\\
+k,&amp;x=2.
+\end{cases}
+\]
+¿Para qué valor de \(k\) es continua \(f\) en \(x=2\)?</text>
+    </questiontext>
+    <defaultgrade>1</defaultgrade>
+    <penalty>0</penalty>
+    <single>true</single>
+    <shuffleanswers>false</shuffleanswers>
+    <answernumbering>ABCD</answernumbering>
+    <answer fraction="0" format="plain_text">
+      <text>\(k=0\).</text>
+    </answer>
+    <answer fraction="100" format="plain_text">
+      <text>\(k=4\).</text>
+    </answer>
+    <answer fraction="0" format="plain_text">
+      <text>\(k=2\).</text>
+    </answer>
+    <answer fraction="0" format="plain_text">
+      <text>No existe un valor de \(k\) que haga continua a \(f\) en \(x=2\).</text>
+    </answer>
+  </question>
+  <question type="multichoice">
+    <name>
+      <text>economia-2026B-calculo-02</text>
+    </name>
+    <questiontext format="plain_text">
+      <text>La ecuación \(x^2+xy+y^2=3\) define localmente a \(y\) como una
+función diferenciable de \(x\) alrededor de \((1,1)\). ¿Cuál es la pendiente de
+la recta tangente en ese punto?</text>
+    </questiontext>
+    <defaultgrade>1</defaultgrade>
+    <penalty>0</penalty>
+    <single>true</single>
+    <shuffleanswers>false</shuffleanswers>
+    <answernumbering>ABCD</answernumbering>
+    <answer fraction="0" format="plain_text">
+      <text>\(1\).</text>
+    </answer>
+    <answer fraction="0" format="plain_text">
+      <text>\(-\dfrac{1}{2}\).</text>
+    </answer>
+    <answer fraction="100" format="plain_text">
+      <text>\(-1\).</text>
+    </answer>
+    <answer fraction="0" format="plain_text">
+      <text>\(0\).</text>
+    </answer>
+  </question>
+  <question type="multichoice">
+    <name>
+      <text>economia-2026B-calculo-03</text>
+    </name>
+    <questiontext format="plain_text">
+      <text>Una función \(f\) es continua en \([0,3]\) y diferenciable en \((0,3)\).
+Se sabe que \(f'(x)&lt;0\) para \(0&lt;x&lt;1\) y que \(f'(x)&gt;0\) para \(1&lt;x&lt;3\).
+Sin conocer una fórmula para \(f\), ¿cuál de las siguientes afirmaciones
+es necesariamente verdadera?</text>
+    </questiontext>
+    <defaultgrade>1</defaultgrade>
+    <penalty>0</penalty>
+    <single>true</single>
+    <shuffleanswers>false</shuffleanswers>
+    <answernumbering>ABCD</answernumbering>
+    <answer fraction="0" format="plain_text">
+      <text>\(f\) alcanza su máximo absoluto en \(x=1\).</text>
+    </answer>
+    <answer fraction="100" format="plain_text">
+      <text>\(f\) alcanza su mínimo absoluto en \(x=1\).</text>
+    </answer>
+    <answer fraction="0" format="plain_text">
+      <text>\(f(0)&lt;f(1)\).</text>
+    </answer>
+    <answer fraction="0" format="plain_text">
+      <text>\(f(3)&lt;f(1)\).</text>
+    </answer>
+  </question>
+  <question type="multichoice">
+    <name>
+      <text>economia-2026B-calculo-04</text>
+    </name>
+    <questiontext format="plain_text">
+      <text>Una función \(f\) es continua en \([0,2]\) y diferenciable en \((0,2)\).
+Se sabe que \(f(0)=-1\), \(f(2)=3\) y \(f'(x)&gt;0\) para todo \(x\in(0,2)\).
+¿Qué se puede concluir sobre las soluciones de \(f(x)=0\) en \((0,2)\)?</text>
+    </questiontext>
+    <defaultgrade>1</defaultgrade>
+    <penalty>0</penalty>
+    <single>true</single>
+    <shuffleanswers>false</shuffleanswers>
+    <answernumbering>ABCD</answernumbering>
+    <answer fraction="0" format="plain_text">
+      <text>No existe ninguna solución.</text>
+    </answer>
+    <answer fraction="0" format="plain_text">
+      <text>Existe al menos una solución, pero las condiciones
+    no permiten determinar si es única.</text>
+    </answer>
+    <answer fraction="0" format="plain_text">
+      <text>Existen al menos dos soluciones distintas.</text>
+    </answer>
+    <answer fraction="100" format="plain_text">
+      <text>Existe exactamente una solución.</text>
+    </answer>
+  </question>
+</quiz>

@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+<!-- This is a question bank made for Moodle -->
+<!-- It was generated on 2026-12-03 14:45 by pdfLaTeX running -->
+<!-- on Linux with the package moodle v1.0 (2023/01/28) -->
+
+<quiz>
+ 
+<question type="category">
+  <category>
+    <text>$course$/top/Economia-2026B-Calculo-Diferencial</text>
+  </category>
+</question>
+ 
+<question type="multichoice">
+  <name format="html">
+    <text><![CDATA[economia-2026B-calculo-01]]></text>
+  </name>
+  <questiontext format="html">
+    <text><![CDATA[<p>Sea <CENTER>\[ f(x)=\begin {cases} \dfrac {x^2-4}{x-2},&x\neq 2,\\ k,&x=2. \end {cases} \]</CENTER> ¿Para qué valor de \(k\) es continua \(f\) en \(x=2\)? </p>]]></text>
+  </questiontext>
+  <defaultgrade>1.0</defaultgrade>
+  <generalfeedback format="html"><text/></generalfeedback>
+  <penalty>0</penalty>
+  <hidden>0</hidden>
+  <single>true</single>
+  <shuffleanswers>0</shuffleanswers>
+  <answernumbering>abc</answernumbering>
+  <answer fraction="0" format="html">
+    <text><![CDATA[<p>\(k=0\).</p>]]></text>
+  </answer>
+  <answer fraction="100" format="html">
+    <text><![CDATA[<p>\(k=4\).</p>]]></text>
+  </answer>
+  <answer fraction="0" format="html">
+    <text><![CDATA[<p>\(k=2\).</p>]]></text>
+  </answer>
+  <answer fraction="0" format="html">
+    <text><![CDATA[<p>No existe un valor de \(k\) que haga continua a \(f\) en \(x=2\).</p>]]></text>
+  </answer>
+</question>
+<question type="multichoice">
+  <name format="html">
+    <text><![CDATA[economia-2026B-calculo-02]]></text>
+  </name>
+  <questiontext format="html">
+    <text><![CDATA[<p>La ecuación \(x^2+xy+y^2=3\) define localmente a \(y\) como una función diferenciable de \(x\) alrededor de \((1,1)\). ¿Cuál es la pendiente de la recta tangente en ese punto? </p>]]></text>
+  </questiontext>
+  <defaultgrade>1.0</defaultgrade>
+  <generalfeedback format="html"><text/></generalfeedback>
+  <penalty>0</penalty>
+  <hidden>0</hidden>
+  <single>true</single>
+  <shuffleanswers>0</shuffleanswers>
+  <answernumbering>abc</answernumbering>
+  <answer fraction="0" format="html">
+    <text><![CDATA[<p>\(1\).</p>]]></text>
+  </answer>
+  <answer fraction="0" format="html">
+    <text><![CDATA[<p>\(-\dfrac {1}{2}\).</p>]]></text>
+  </answer>
+  <answer fraction="100" format="html">
+    <text><![CDATA[<p>\(-1\).</p>]]></text>
+  </answer>
+  <answer fraction="0" format="html">
+    <text><![CDATA[<p>\(0\).</p>]]></text>
+  </answer>
+</question>
+<question type="multichoice">
+  <name format="html">
+    <text><![CDATA[economia-2026B-calculo-03]]></text>
+  </name>
+  <questiontext format="html">
+    <text><![CDATA[<p>Una función \(f\) es continua en \([0,3]\) y diferenciable en \((0,3)\). Se sabe que \(f'(x)&lt;0\) para \(0&lt;x&lt;1\) y que \(f'(x)&gt;0\) para \(1&lt;x&lt;3\). Sin conocer una fórmula para \(f\), ¿cuál de las siguientes afirmaciones es necesariamente verdadera? </p>]]></text>
+  </questiontext>
+  <defaultgrade>1.0</defaultgrade>
+  <generalfeedback format="html"><text/></generalfeedback>
+  <penalty>0</penalty>
+  <hidden>0</hidden>
+  <single>true</single>
+  <shuffleanswers>0</shuffleanswers>
+  <answernumbering>abc</answernumbering>
+  <answer fraction="0" format="html">
+    <text><![CDATA[<p>\(f\) alcanza su máximo absoluto en \(x=1\).</p>]]></text>
+  </answer>
+  <answer fraction="100" format="html">
+    <text><![CDATA[<p>\(f\) alcanza su mínimo absoluto en \(x=1\).</p>]]></text>
+  </answer>
+  <answer fraction="0" format="html">
+    <text><![CDATA[<p>\(f(0)&lt;f(1)\).</p>]]></text>
+  </answer>
+  <answer fraction="0" format="html">
+    <text><![CDATA[<p>\(f(3)&lt;f(1)\).</p>]]></text>
+  </answer>
+</question>
+<question type="multichoice">
+  <name format="html">
+    <text><![CDATA[economia-2026B-calculo-04]]></text>
+  </name>
+  <questiontext format="html">
+    <text><![CDATA[<p>Una función \(f\) es continua en \([0,2]\) y diferenciable en \((0,2)\). Se sabe que \(f(0)=-1\), \(f(2)=3\) y \(f'(x)&gt;0\) para todo \(x\in (0,2)\). ¿Qué se puede concluir sobre las soluciones de \(f(x)=0\) en \((0,2)\)? </p>]]></text>
+  </questiontext>
+  <defaultgrade>1.0</defaultgrade>
+  <generalfeedback format="html"><text/></generalfeedback>
+  <penalty>0</penalty>
+  <hidden>0</hidden>
+  <single>true</single>
+  <shuffleanswers>0</shuffleanswers>
+  <answernumbering>abc</answernumbering>
+  <answer fraction="0" format="html">
+    <text><![CDATA[<p>No existe ninguna solución.</p>]]></text>
+  </answer>
+  <answer fraction="0" format="html">
+    <text><![CDATA[<p>Existe al menos una solución, pero las condiciones no permiten determinar si es única.</p>]]></text>
+  </answer>
+  <answer fraction="0" format="html">
+    <text><![CDATA[<p>Existen al menos dos soluciones distintas.</p>]]></text>
+  </answer>
+  <answer fraction="100" format="html">
+    <text><![CDATA[<p>Existe exactamente una solución.</p>]]></text>
+  </answer>
+</question>
+ 
+</quiz>

@@ -1,5 +1,16 @@
 # Repository Guidelines
 
+## Generated course materials (updated 2026-12-03)
+
+Editable LaTeX sources and generated PDFs for MATD124 are in `reactivos_calculo/`.
+Historical Algebra materials are in `Reactivos_AlgebraLineal/`.
+The Economy 2026-B selection, institutional requests, LaTeX sources, PDFs, and
+Moodle XML are in `reactivos_calculo_economia/`. Its `README.md` documents the
+selection and exact regeneration commands using Python 3 and a LaTeX installation.
+Run `python generar_economia.py` from that folder, then compile both `.tex`
+entry points with `pdflatex -interaction=nonstopmode -halt-on-error` as documented.
+The remaining original guidelines below describe the initial collection.
+
 ## Project Structure & Module Organization
 
 This directory currently contains PDF documents rather than a software application:
