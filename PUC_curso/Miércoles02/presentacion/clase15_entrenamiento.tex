@@ -115,9 +115,10 @@
 
 \section{Retropropagación y diferenciación automática}
 \begin{frame}{Forward pass: una red es una composición de funciones}
+    Notación: $\bm f^0=\bm x$, $\bm f^j=\sigma_j(A_{j-1}\bm f^{j-1}+\bm b_{j-1})$,
 \begin{equation}
  \bm y=(f_K\circ f_{K-1}\circ\cdots\circ f_1)(\bm x)
- =f_K\bigl(f_{K-1}(\cdots(f_1(\bm x))\cdots)\bigr).
+ =f_K\bigl(f_{K-1}(\cdots(f_1(\bm x)))\bigr).
  \tag{5.111}
 \end{equation}
 \begin{center}
@@ -191,7 +192,7 @@ En el regreso, sumar las contribuciones de las ramas.
 
 \begin{frame}{Regla de la cadena para una red neuronal}
 \small
-Notación de MML: $\bm f^0=\bm x$, $\bm f^j=\sigma_j(A_{j-1}\bm f^{j-1}+\bm b_{j-1})$,
+Notación: $\bm f^0=\bm x$, $\bm f^j=\sigma_j(A_{j-1}\bm f^{j-1}+\bm b_{j-1})$,
 $\bm\theta_i=\{A_i,\bm b_i\}$.
 \begin{align}
  \frac{\partial L}{\partial\bm\theta_{K-1}}
@@ -399,7 +400,7 @@ Para $\ell(w)=w^2/2$, el gradiente es $w$ y el mínimo está en $0$. Todos parte
 \end{tikzpicture}
 \end{columns}
 \medskip
-\actividad{Lee la gráfica}{¿Qué métodos cruzan $w=0$? ¿Cómo puede un promedio de pasos anteriores seguir empujando el peso al otro lado?}
+\actividad{Lee la gráfica}{¿Qué métodos cruzan $w=0$?}
 \note{Ejemplo determinista con gradiente exacto, 16 pasos. Velocidad y momentos inicializados a cero. Momentum 0.8, RMSProp con rho 0.9, Adam con betas 0.9 y 0.999, epsilon de 1e-8. Cruzan momentum y Adam. El ejemplo ilustra la dinámica para esta tasa.}
 \end{frame}
 
