@@ -1,0 +1,235 @@
+% Adaptado de Semana 11 Clase 02 (2025-A).
+\documentclass[compacto,10pt]{pubciencias-notas}
+\usepackage{comandosEPN}
+\usepackage{needspace}
+\usepackage{tikz}
+\usetikzlibrary{babel}
+\autor{Departamento de Formación Básica}
+\materia{Álgebra Lineal}
+\nota{Semana 10 Clase 02}
+\fecha{Semestre 2026-B}
+\logouno[1.1cm]{Logo_EPN.eps}
+\logodos[1.7cm]{Logo_DFB.eps}
+\definecolor{colordef}{cmyk}{0.81,0.62,0.00,0.22}
+\mdfsetup{nobreak=true}
+\raggedbottom
+
+\begin{document}
+\encabezado
+\vspace*{-8mm}
+\setcounter{section}{4}
+\section{Espacios con producto interno}
+\setcounter{subsection}{1}
+\subsection{Conjuntos y bases ortogonales y ortonormales}
+
+En esta clase, $V$ es un espacio vectorial real con producto interno.
+En los ejemplos y ejercicios usaremos los productos usuales de la clase 01.
+
+\begin{defi}[Conjunto ortogonal]
+    Un conjunto $S\subseteq V$ es \textbf{ortogonal} si
+    $\langle u,v\rangle=0$ para todo par de elementos distintos $u,v\in S$.
+\end{defi}
+
+\begin{defi}[Conjunto ortonormal]
+    Un conjunto $S\subseteq V$ es \textbf{ortonormal} si es ortogonal
+    y cada $u\in S$ satisface $\|u\|=1$.
+\end{defi}
+
+\begin{ejem}[De dos flechas perpendiculares a dos flechas unitarias]
+    En el plano, $u=(1,1)$ y $v=(-2,2)$ son perpendiculares
+    porque $\langle u,v\rangle=-2+2=0$.
+
+    \noindent
+    \begin{minipage}[c]{0.56\linewidth}
+        Sus longitudes son $\sqrt{2}$ y $2\sqrt{2}$. Al dividir
+        cada flecha por su longitud, obtenemos
+        \[
+            e_1=\frac{u}{\sqrt{2}},
+            \qquad e_2=\frac{v}{2\sqrt{2}}.
+        \]
+        El escalamiento conserva el ángulo recto y lleva ambos
+        extremos a la circunferencia unitaria. Así, $\{e_1,e_2\}$
+        es un conjunto ortonormal.
+    \end{minipage}\hfill
+    \begin{minipage}[c]{0.40\linewidth}
+        \centering
+        \begin{tikzpicture}[scale=0.74,>=stealth]
+            \pgfmathsetmacro{\unitCoord}{sqrt(2)/2}
+            \draw[->,gray] (-2.3,0) -- (1.65,0) node[right] {$x$};
+            \draw[->,gray] (0,-1.18) -- (0,2.25) node[above] {$y$};
+            \draw[gray] (0,0) circle (1);
+            \draw[->,gray] (0,0) -- (1,1) node[above right] {$u$};
+            \draw[->,gray] (0,0) -- (-2,2) node[above left] {$v$};
+            \draw[->,thick,colordef] (0,0) -- (\unitCoord,\unitCoord)
+                node[right,inner sep=1.5pt] {$e_1$};
+            \draw[->,thick,colordef] (0,0) -- (-\unitCoord,\unitCoord)
+                node[left,inner sep=1.5pt] {$e_2$};
+            \draw[colordef] (0.15,0.15) -- (0,0.30) -- (-0.15,0.15);
+        \end{tikzpicture}
+    \end{minipage}
+\end{ejem}
+
+\begin{cor}[Independencia lineal]
+    Todo conjunto ortogonal de vectores no nulos es linealmente
+    independiente. En particular, todo conjunto ortonormal es linealmente
+    independiente.
+\end{cor}
+
+\Needspace{7\baselineskip}
+\begin{defi}[Base ortogonal y base ortonormal]
+    Sea $W$ un subespacio de $V$ con el producto interno restringido a $W$.
+    Una \textbf{base ortogonal} de $W$ es una base de $W$ que es un
+    conjunto ortogonal. Una \textbf{base ortonormal} de $W$ es una
+    base de $W$ que es un conjunto ortonormal.
+\end{defi}
+
+\begin{ejem}[Una base ortogonal de $\Pol_2$]
+    Sean $p_1=1+t$, $p_2=1-t$ y $p_3=t^2$. Se tiene
+    $\langle p_1,p_2\rangle=1-1=0$ y
+    $\langle p_1,p_3\rangle=\langle p_2,p_3\rangle=0$.
+    Son tres polinomios no nulos y ortogonales dos a dos, así que son
+    linealmente independientes. Como $\dim(\Pol_2)=3$, forman una base
+    ortogonal de $\Pol_2$. Al dividir por sus normas se obtiene la base
+    ortonormal
+    \[
+        \left\{\frac{1+t}{\sqrt{2}},\frac{1-t}{\sqrt{2}},t^2\right\}.
+    \]
+\end{ejem}
+
+\subsection{Proceso de Gram-Schmidt}
+
+Dados los vectores $u=(2,1)$ y $w=(3,4)$ en $\R^2$, buscamos
+un tercer vector $v$ perpendicular a $u$.
+
+\begin{center}
+    \begin{tikzpicture}[scale=0.66,>=stealth,font=\small]
+        \begin{scope}
+            \draw[->,gray!70] (-1.35,0) -- (4.65,0);
+            \draw[->,gray!70] (0,-0.25) -- (0,4.35);
+            \draw[->,thick] (0,0) -- (2,1) node[right] {$u$};
+            \draw[->,thick,colordef] (0,0) -- (3,4)
+                node[above right,inner sep=1pt] {$w$};
+            \node[below left,inner sep=1pt] at (0,0) {$O$};
+            \node at (1.65,-0.65) {Par inicial $\{u,w\}$};
+        \end{scope}
+        \begin{scope}[xshift=7cm]
+            \draw[->,gray!70] (-1.35,0) -- (4.65,0);
+            \draw[->,gray!70] (0,-0.25) -- (0,4.35);
+            \draw[->,gray,dashed] (0,0) -- (3,4)
+                node[above right,inner sep=1pt] {$w$};
+            \draw[gray,dotted] (-1,2) -- (3,4);
+            \draw[->,dashed] (2,1) -- (4,2)
+                node[below right,inner sep=1pt] {$cu=2u$};
+            \draw[->,colordef,dashed] (4,2) -- (3,4)
+                node[midway,right,inner sep=1pt] {$w-2u$};
+            \draw[->,thick] (0,0) -- (2,1) node[below right,inner sep=1pt] {$u$};
+            \draw[->,thick,colordef] (0,0) -- (-1,2)
+                node[above left,inner sep=1pt] {$v$};
+            \draw[colordef] (0.24,0.12) -- (0.12,0.36) -- (-0.12,0.24);
+            \node[below left,inner sep=1pt] at (0,0) {$O$};
+            \node at (1.65,-0.65) {Par ortogonal $\{u,v\}$};
+        \end{scope}
+    \end{tikzpicture}
+\end{center}
+
+Busquemos un múltiplo $cu$ que podamos restar de $w$. La condición
+de ortogonalidad determina el coeficiente:
+\[
+    0=\langle w-cu,u\rangle
+    =\langle w,u\rangle-c\langle u,u\rangle,
+    \qquad
+    c=\frac{\langle w,u\rangle}{\langle u,u\rangle}=\frac{10}{5}=2.
+\]
+Observamos que el vector perpendicular a $u$ es $v=w-2u$, es decir, $v=(3,4)-(4,2)=(-1,2)$, y visto de otra manera, $v$ es combinación lineal de $u$ y $w$. Gram-Schmidt generaliza este procedimiento a cualquier número de vectores linealmente independientes y nos entrega un conjunto de vectores ortogonales que generan el mismo subespacio que el conjunto original.
+
+\begin{teo}[Proceso de Gram-Schmidt]
+    Sean $u_1,\ldots,u_m$ vectores linealmente independientes de $V$,
+    con $m\ge1$, y sea $W=\spn\{u_1,\ldots,u_m\}$. Se definen
+    \[
+        v_1=u_1,\qquad
+        v_k=u_k-\sum_{i=1}^{k-1}
+        \frac{\langle u_k,v_i\rangle}{\langle v_i,v_i\rangle}\,v_i,
+        \qquad 2\le k\le m.
+    \]
+    Entonces $\{v_1,\ldots,v_m\}$ es una base ortogonal de $W$ y
+    \[
+        \spn\{v_1,\ldots,v_k\}=\spn\{u_1,\ldots,u_k\},
+        \qquad 1\le k\le m.
+    \]
+    Los vectores $w_k=v_k/\|v_k\|$, para
+    $1\le k\le m$, forman una base ortonormal de $W$.
+\end{teo}
+
+\begin{ejem}[Gram-Schmidt en un plano de $\R^3$]
+    Sea $W=\spn\{(1,0,1),(0,1,1)\}$, el plano $x+y-z=0$ de la
+    semana 09. Los generadores son independientes por sus primeras dos
+    componentes. Si $u_1=(1,0,1)$ y $u_2=(0,1,1)$, entonces
+    $\langle u_2,u_1\rangle=1$ y $\langle u_1,u_1\rangle=2$. Así,
+    \[
+        v_1=u_1,\qquad
+        v_2=u_2-\tfrac12v_1=\tfrac12(-1,2,1).
+    \]
+
+    En el plano $W$, el extremo de $\tfrac12v_1$ es el pie de la
+    perpendicular trazada desde el extremo de $u_2$ a la recta
+    generada por $v_1$. El vector $v_2$ va desde ese pie hasta el
+    extremo de $u_2$. Al multiplicarlo por $2$ se conserva su dirección,
+    así que podemos normalizar $v_1$ y $2v_2=(-1,2,1)$ para obtener
+    la base ortonormal
+    \[
+        \left\{\frac{(1,0,1)}{\sqrt{2}},\frac{(-1,2,1)}{\sqrt{6}}\right\}.
+    \]
+\end{ejem}
+
+\Needspace{9\baselineskip}
+\begin{ejem}[Gram-Schmidt en $\Pol_2$]
+    Partimos de $u_1=1+t$, $u_2=1+t^2$ y $u_3=1$. Estos polinomios
+    son linealmente independientes: en una combinación nula, los
+    coeficientes de $t$ y de $t^2$ obligan a que los multiplicadores
+    de $u_1$ y $u_2$ sean cero, y el término constante anula el de $u_3$.
+
+    \Needspace{17\baselineskip}
+    Tomamos $v_1=1+t$. Como $\langle u_2,v_1\rangle=1$ y
+    $\langle v_1,v_1\rangle=2$, se obtiene
+    \[
+        v_2=(1+t^2)-\tfrac12(1+t)=\tfrac12(1-t)+t^2.
+    \]
+
+    Para el tercer paso, $\langle u_3,v_1\rangle=1$,
+    $\langle u_3,v_2\rangle=\tfrac12$ y
+    $\langle v_2,v_2\rangle=\tfrac32$. Por tanto,
+    \[
+        v_3=1-\tfrac12v_1-\tfrac13v_2=\tfrac13(1-t-t^2).
+    \]
+    Multiplicando $v_2$ por $2$ y $v_3$ por $3$ se obtiene la base
+    ortogonal $\{1+t,1-t+2t^2,1-t-t^2\}$. Las normas de estos
+    polinomios son $\sqrt{2}$, $\sqrt{6}$ y $\sqrt{3}$,
+    respectivamente. Una base ortonormal de $\Pol_2$ es
+    \[
+        \left\{\frac{1+t}{\sqrt{2}},\frac{1-t+2t^2}{\sqrt{6}},
+                \frac{1-t-t^2}{\sqrt{3}}\right\}.
+    \]
+\end{ejem}
+
+\Needspace{15\baselineskip}
+\section{Ejercicios}
+
+\begin{ejer}[Conjunto ortogonal y espacio generado]
+    En $\Pol_2$, sea $S=\{1+t,1-t\}$. Compruebe que $S$ es
+    ortogonal y normalícelo. Indique de qué subespacio es base
+    y complete el conjunto normalizado a una base ortonormal de $\Pol_2$.
+\end{ejer}
+
+\begin{ejer}[Gram-Schmidt en $\R^3$]
+    Aplique Gram-Schmidt, en el orden dado, a $(1,1,0)$, $(1,0,1)$
+    y $(0,1,1)$. Obtenga una base ortogonal y una base ortonormal
+    de $\R^3$ y compruebe los productos internos por pares.
+\end{ejer}
+
+\begin{ejer}[Gram-Schmidt con una base de la semana 09]
+    En $\Pol_2$, aplique Gram-Schmidt a $(1,1+t,1+t+t^2)$
+    en el orden indicado. Repita el cálculo en orden inverso.
+    Compare las bases ortonormales obtenidas.
+\end{ejer}
+
+\end{document}

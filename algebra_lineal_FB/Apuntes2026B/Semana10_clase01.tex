@@ -1,0 +1,304 @@
+% Adaptado de Semana 11 Clase 01 (2025-A).
+\documentclass[compacto,10pt]{pubciencias-notas}
+\usepackage{comandosEPN}
+\usepackage{needspace}
+\usepackage{tikz}
+\usetikzlibrary{babel}
+\autor{Departamento de Formación Básica}
+\materia{Álgebra Lineal}
+\nota{Semana 10 Clase 01}
+\fecha{Semestre 2026-B}
+\logouno[1.1cm]{Logo_EPN.eps}
+\logodos[1.7cm]{Logo_DFB.eps}
+\definecolor{colordef}{cmyk}{0.81,0.62,0.00,0.22}
+\mdfsetup{nobreak=true}
+\raggedbottom
+
+\begin{document}
+\encabezado
+\vspace*{-8mm}
+\setcounter{section}{4}
+\section{Espacios con producto interno}
+\subsection{Producto interno, ortogonalidad, norma y distancia}
+
+\noindent
+\begin{minipage}[c]{0.56\linewidth}
+Dibujemos $u=(2,1)$ y $v=(-1,2)$ desde el origen. Un giro de
+$90^\circ$ en sentido antihorario lleva $u$ a $v$. Las flechas
+son perpendiculares y su \textbf{producto punto}, calculado
+multiplicando las componentes correspondientes y sumando,
+es $u\cdot v=2(-1)+1(2)=0$.
+\end{minipage}\hfill
+\begin{minipage}[c]{0.40\linewidth}
+    \centering
+    \begin{tikzpicture}[scale=0.68,>=stealth]
+        \draw[gray!25,step=1] (-1.4,-0.3) grid (2.7,3.35);
+        \draw[->,gray] (-1.5,0) -- (2.8,0) node[right] {$x$};
+        \draw[->,gray] (0,-0.35) -- (0,3.45) node[above] {$y$};
+        \draw[gray,dashed] (2,1) -- (1,3) -- (-1,2);
+        \draw[->,thick,colordef] (0,0) -- (2,1) node[right] {$u$};
+        \draw[->,thick,colordef] (0,0) -- (-1,2) node[left] {$v$};
+        \draw[->,thick] (0,0) -- (1,3) node[above right] {$u+v$};
+        \draw[->,dotted,thick] (-1,2) -- (2,1)
+            node[pos=0.78,above right,inner sep=1pt] {$u-v$};
+        \draw[colordef] (0.24,0.12) -- (0.12,0.36) -- (-0.12,0.24);
+        \node[below left] at (0,0) {$O$};
+    \end{tikzpicture}
+\end{minipage}\par\medskip
+
+El producto de $u$ consigo mismo, $u\cdot u=2^2+1^2=5$, da el
+cuadrado de su longitud. Lo mismo ocurre con $v$, de modo que ambas
+flechas miden $\sqrt{5}$. La flecha punteada $u-v=(3,-1)$ va
+del extremo de $v$ al de $u$. Su longitud,
+$\sqrt{(u-v)\cdot(u-v)}=\sqrt{10}$, es la distancia entre esos
+extremos. La otra diagonal, $u+v$, también mide $\sqrt{10}$ por
+Pitágoras: su longitud al cuadrado es $5+5$.
+
+La definición de producto interno recoge las propiedades del
+producto punto que permiten extender estas ideas de ortogonalidad,
+longitud y distancia a matrices y polinomios.
+
+\begin{defi}[Producto interno]
+    Sea $V$ un espacio vectorial real. Un \textbf{producto interno}
+    es una función
+    \[
+        \langle\cdot,\cdot\rangle\colon V\times V\to\R
+    \]
+    que satisface, para todo $u,v,w\in V$ y $\alpha\in\R$,
+    \begin{enumerate}
+        \item $\langle u+v,w\rangle=\langle u,w\rangle+\langle v,w\rangle$;
+        \item $\langle\alpha u,v\rangle=\alpha\langle u,v\rangle$;
+        \item $\langle u,v\rangle=\langle v,u\rangle$;
+        \item $\langle u,u\rangle\ge0$, con igualdad si y solo si $u=0_V$.
+    \end{enumerate}
+    El espacio $V$ equipado con esta función se llama
+    \textbf{espacio con producto interno}.
+\end{defi}
+
+\begin{defi}[Productos internos usuales]
+    \begin{enumerate}
+        \item En $\R^n$, para $u=(u_i)$ y $v=(v_i)$,
+            \[
+                \langle u,v\rangle=\sum_{i=1}^n u_iv_i.
+            \]
+        \item En $\Mat[\R]{m}{n}$, para $A=(a_{ij})$ y $B=(b_{ij})$,
+            \[
+                \langle A,B\rangle=\Tr(AB^T)
+                =\sum_{i=1}^m\sum_{j=1}^n a_{ij}b_{ij}.
+            \]
+        \item En $\Pol_r$, para $p(t)=\sum_{i=0}^r a_it^i$ y
+            $q(t)=\sum_{i=0}^r b_it^i$, usamos el producto de coeficientes
+            \[
+                \langle p,q\rangle=\sum_{i=0}^r a_ib_i.
+            \]
+    \end{enumerate}
+\end{defi}
+
+La entrada $i$ de la diagonal de $AB^T$ es el producto punto de
+las filas $i$ de $A$ y $B$. Al sumar esas entradas se obtiene la
+misma suma de productos de las entradas correspondientes. Las tres
+fórmulas son simétricas y lineales en el primer argumento. El producto
+de un vector consigo mismo es una suma de cuadrados que se anula
+exactamente para el vector cero.
+
+\begin{ejem}[Cálculo con matrices y polinomios]
+    Para $A=\begin{pmatrix}1&2\\0&-1\end{pmatrix}$ y
+    $B=\begin{pmatrix}2&0\\3&2\end{pmatrix}$, se tiene
+    \[
+        AB^T=\begin{pmatrix}2&7\\0&-2\end{pmatrix},
+        \qquad \langle A,B\rangle=\Tr(AB^T)=2-2=0.
+    \]
+    En $\Pol_2$, si $p=1+t^2$ y $q=1+t-t^2$, entonces
+    \[
+        \langle p,q\rangle=1\cdot1+0\cdot1+1(-1)=0.
+    \]
+    El coeficiente de $t$ en $p$ es cero.
+\end{ejem}
+
+\begin{teo}[Propiedades del producto interno]
+    Sea $V$ un espacio vectorial real con producto interno. Para
+    $u,v,w\in V$ y $\alpha\in\R$, se cumple
+    \[
+        \begin{aligned}
+            \langle u,v+w\rangle&=\langle u,v\rangle+\langle u,w\rangle,\\
+            \langle u,\alpha v\rangle&=\alpha\langle u,v\rangle,\\
+            \langle u,0_V\rangle&=\langle 0_V,u\rangle=0.
+        \end{aligned}
+    \]
+\end{teo}
+
+La simetría permite aplicar la linealidad también en el segundo argumento.
+Por ejemplo, con los polinomios anteriores,
+$\langle p,2p-q\rangle=2\langle p,p\rangle-\langle p,q\rangle=4$.
+
+\begin{defi}[Vectores ortogonales]
+    Sean $u,v\in V$, donde $V$ es un espacio con producto interno.
+    Se dice que $u$ y $v$ son \textbf{ortogonales}, y se escribe
+    $u\perp v$, si $\langle u,v\rangle=0$.
+\end{defi}
+
+Con el producto usual en el plano, $u\perp v$ expresa la
+perpendicularidad de las flechas $u$ y $v$ del dibujo. La misma
+condición, aplicada a los productos usuales correspondientes,
+establece que $A\perp B$ y $p\perp q$. El vector cero es ortogonal
+a todo vector porque su producto interno con cualquiera de ellos es cero.
+
+\begin{defi}[Norma]
+    Sea $V$ un espacio con producto interno. La \textbf{norma inducida}
+    por el producto interno es la función $\|\cdot\| \colon V\to[0,\infty)$ definida por
+    $\|u\|=\sqrt{\langle u,u\rangle}$ para todo $u\in V$.
+\end{defi}
+
+\begin{ejem}[Norma de una matriz]
+    Retomemos la matriz $A=\begin{pmatrix}1&2\\0&-1\end{pmatrix}$
+    del Ejemplo 1. Las entradas diagonales de $AA^T$ son
+    $1^2+2^2=5$ y $0^2+(-1)^2=1$. Por tanto,
+    \[
+        \|A\|=\sqrt{\Tr(AA^T)}=\sqrt{5+1}=\sqrt{6}.
+    \]
+    Es la longitud del vector de entradas $(1,2,0,-1)$ en $\R^4$.
+\end{ejem}
+
+\Needspace{14\baselineskip}
+\begin{defi}[Distancia]
+    Sea $V$ un espacio con producto interno. La \textbf{distancia}
+    inducida por este producto es la función $d\colon V\times V\to[0,\infty)$
+    definida por $d(u,v)=\|u-v\|$.
+\end{defi}
+
+\begin{ejem}[Distancia entre matrices]
+    Sean $A=\begin{pmatrix}1&2\\0&-1\end{pmatrix}$ y
+    $B=\begin{pmatrix}2&0\\3&2\end{pmatrix}$.
+    Calculamos $D=A-B$ y aplicamos la norma a la diferencia:
+    \[
+        D=\begin{pmatrix}-1&2\\-3&-3\end{pmatrix},
+        \qquad DD^T=\begin{pmatrix}5&-3\\-3&18\end{pmatrix},
+        \qquad d(A,B)=\sqrt{\Tr(DD^T)}=\sqrt{23}.
+    \]
+    Es la distancia euclidiana entre $(1,2,0,-1)$ y $(2,0,3,2)$
+    en $\R^4$.
+\end{ejem}
+
+\Needspace{8\baselineskip}
+\begin{ejem}[Longitud y distancia en el plano]
+    Sean $P=(1,1)$ y $Q=(4,5)$. Denotemos por $p$ y $q$ los
+    vectores que van del origen a $P$ y a $Q$, respectivamente.
+
+    \noindent
+    \begin{minipage}[c]{0.56\linewidth}
+        La norma $\|p\|=\sqrt{1^2+1^2}=\sqrt{2}$ mide la distancia
+        del origen a $P$. Para ir de $P$ a $Q$ se avanzan $3$
+        unidades a la derecha y $4$ hacia arriba. El desplazamiento
+        es $q-p=(3,4)$, así que
+        \[
+            d(p,q)=\|q-p\|=\sqrt{3^2+4^2}=5.
+        \]
+    \end{minipage}\hfill
+    \begin{minipage}[c]{0.40\linewidth}
+        \centering
+        \begin{tikzpicture}[scale=0.53,>=stealth]
+            \draw[->,gray] (0,0) -- (4.8,0) node[right] {$x$};
+            \draw[->,gray] (0,0) -- (0,5.6) node[above] {$y$};
+            \draw[->,gray] (0,0) -- (1,1);
+            \draw[gray,dashed] (1,1) -- node[below] {$3$} (4,1)
+                -- node[right] {$4$} (4,5);
+            \draw[gray] (3.72,1) -- (3.72,1.28) -- (4,1.28);
+            \draw[->,thick,colordef] (1,1) -- (4,5);
+            \fill (1,1) circle (1.5pt) node[above left] {$P$};
+            \fill (4,5) circle (1.5pt) node[above right] {$Q$};
+            \node[below left] at (0,0) {$O$};
+        \end{tikzpicture}
+    \end{minipage}
+\end{ejem}
+
+\begin{ejem}[Norma y distancia entre polinomios]
+    En $\Pol_2$, con el producto de coeficientes, sean $p=1+t^2$
+    y $q=1+t-t^2$. Sus normas son $\|p\|=\sqrt{2}$ y
+    $\|q\|=\sqrt{3}$. Sus ternas de coeficientes, $(1,0,1)$
+    y $(1,1,-1)$, son dos puntos del plano $x=1$ en $\R^3$.
+    Como $p-q=-t+2t^2$, el desplazamiento entre ellos tiene
+    componentes $(0,-1,2)$. Por tanto,
+    \[
+        d(p,q)=\sqrt{0^2+(-1)^2+2^2}=\sqrt{5}.
+    \]
+\end{ejem}
+
+\begin{teo}[Teorema de Pitágoras]
+    Si $u$ y $v$ son vectores ortogonales de un espacio con producto
+    interno, entonces $\|u+v\|^2=\|u\|^2+\|v\|^2$.
+\end{teo}
+
+En efecto, al desarrollar $\langle u+v,u+v\rangle$ se obtiene
+$\|u\|^2+2\langle u,v\rangle+\|v\|^2$, cuyo término cruzado se anula.
+
+\Needspace{13\baselineskip}
+\begin{ejem}[La diagonal de una caja]
+    \hspace{0pt}\par\smallskip
+    \noindent
+    \begin{minipage}[c]{0.53\linewidth}
+        Tomemos la esquina inferior $O=(0,0,0)$ como origen.
+        Los lados de la base miden $3$ en la dirección $x$ y $4$
+        en la dirección $y$. La altura es $12$ en la dirección $z$.
+        La diagonal de la base va de $O$ a $P=(3,4,0)$ y la arista
+        vertical va de $P$ a $Q=(3,4,12)$. Así,
+        $u=P-O=(3,4,0)$ y $v=Q-P=(0,0,12)$.
+    \end{minipage}\hfill
+    \begin{minipage}[c]{0.43\linewidth}
+        \centering
+        \begin{tikzpicture}[x={(0.59cm,0cm)},y={(0.22cm,0.17cm)},
+            z={(0cm,0.20cm)},>=stealth]
+            \coordinate (O) at (0,0,0);
+            \coordinate (A) at (3,0,0);
+            \coordinate (B) at (3,4,0);
+            \coordinate (C) at (0,4,0);
+            \coordinate (D) at (3,4,12);
+
+            \draw[gray,dashed] (O) -- (C) -- (B) (C) -- (0,4,12);
+            \draw[gray] (O) -- node[below] {$3$} (A)
+                -- node[below right,inner sep=1pt] {$4$} (B);
+            \draw[gray] (O) -- (0,0,12) -- (3,0,12)
+                -- (A) (3,0,12) -- (D) -- (0,4,12) -- (0,0,12);
+            \draw[->,thick,colordef] (O) -- node[pos=0.60,below] {$u$} (B);
+            \draw[->,thick,colordef] (B) -- (D)
+                node[midway,right] {$v\,(12)$};
+            \draw[->,thick] (O) -- node[pos=0.55,above left,inner sep=2pt]
+                {$u+v$} (D);
+            \draw[colordef] (2.70,3.60,0) -- (2.70,3.60,1.30)
+                -- (3,4,1.30);
+            \fill (O) circle (1pt) node[below left,inner sep=2pt] {$O$};
+            \fill (B) circle (1pt) node[right,inner sep=2pt] {$P$};
+            \fill (D) circle (1pt) node[above right,inner sep=2pt] {$Q$};
+        \end{tikzpicture}
+    \end{minipage}\par
+    Como $\langle u,v\rangle=0$, el triángulo $OPQ$ es rectángulo
+    en $P$. Por Pitágoras, la distancia entre $O$ y $Q$ es
+    \[
+        \|u+v\|=\sqrt{\|u\|^2+\|v\|^2}=\sqrt{5^2+12^2}=13.
+    \]
+\end{ejem}
+
+\Needspace{5\baselineskip}
+\section{Ejercicios}
+
+\begin{ejer}[Un triángulo rectángulo en $\R^2$]
+    Determine $\lambda\in\R$ para que $u=(2,1)$ y $v=(1,\lambda)$
+    sean ortogonales con el producto usual. Dibuje el triángulo con
+    vértices en el origen y en los extremos de $u$ y $v$.
+    Calcule las longitudes de sus tres lados.
+\end{ejer}
+
+\begin{ejer}[Pitágoras en $\Pol_2$]
+    Use el producto interno de coeficientes. Sean $p=2+t$
+    y $q=1-2t+t^2$. Verifique que $p\perp q$ y calcule
+    $\|p+q\|$ de forma directa y mediante el teorema de Pitágoras.
+\end{ejer}
+
+\begin{ejer}[Norma y distancia entre matrices diagonales]
+    En $\Mat[\R]{2}{2}$, sean $A=\begin{pmatrix}3&0\\0&0\end{pmatrix}$
+    y $B=\begin{pmatrix}0&0\\0&4\end{pmatrix}$. Use la traza para
+    calcular $\langle A,B\rangle$, $\|A\|$, $\|B\|$ y $d(A,B)$.
+    Interprete los resultados al representar cada matriz diagonal
+    como un punto del plano dado por sus dos entradas diagonales.
+\end{ejer}
+
+\end{document}
