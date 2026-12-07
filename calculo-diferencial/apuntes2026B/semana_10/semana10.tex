@@ -1,0 +1,360 @@
+% !TeX root = semana10.tex
+% !TeX program = pdflatex
+% Apunte de clase: regla de la cadena, inversas y funciones elementales.
+\documentclass[10pt,a5paper]{article}
+\newif\ifmostrarSoluciones
+\mostrarSolucionestrue
+\usepackage{estilo_apuntes}
+\usepackage{needspace}
+\usepackage{tikz}
+\usetikzlibrary{babel}
+% Encabezados compactos, solo para este apunte.
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}%
+  {-2.5ex plus -0.5ex minus -0.2ex}{1ex plus 0.2ex}%
+  {\normalfont\normalsize\bfseries\color{Azul}}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}%
+  {-1.8ex plus -0.4ex minus -0.2ex}{0.7ex plus 0.2ex}%
+  {\normalfont\normalsize\bfseries}}
+\newcommand{\espacioprevio}[1]{\if@nobreak\else\Needspace{#1}\fi}
+\makeatother
+% Mantener los encabezados junto al comienzo de su contenido.
+\AddToHook{cmd/section/before}{\Needspace{7\baselineskip}}
+\AddToHook{cmd/subsection/before}{\Needspace{6\baselineskip}}
+\AddToHook{env/definicion/before}{\espacioprevio{6\baselineskip}}
+\AddToHook{env/teorema/before}{\espacioprevio{6\baselineskip}}
+\AddToHook{env/criterio/before}{\espacioprevio{6\baselineskip}}
+\AddToHook{env/ejemplo/before}{\espacioprevio{6\baselineskip}}
+\AddToHook{env/solucion/before}{\espacioprevio{5\baselineskip}}
+\AddToHook{env/nota/before}{\espacioprevio{5\baselineskip}}
+\AddToHook{env/ejercicios/before}{\espacioprevio{7\baselineskip}}
+\encabezado{Semana 10}{Apunte semanal}
+
+\begin{document}
+\begin{center}
+  {\color{Azul}\large\bfseries Regla de la cadena, inversas y funciones elementales}\\[2pt]
+  {\small Semana 10}
+\end{center}
+
+\begin{objetivos}
+\begin{itemize}
+  \item Derivar composiciones de dos o más funciones y determinar su dominio.
+  \item Verificar las condiciones para derivar una función inversa.
+  \item Derivar funciones trigonométricas, exponenciales y logarítmicas, y aplicar la derivación logarítmica.
+\end{itemize}
+\end{objetivos}
+
+\section*{Regla de la cadena y dominio}
+
+\begin{teorema}[regla de la cadena]
+Si $g$ es derivable en $x$ y $f$ es derivable en $g(x)$, entonces $F=f\circ g$ es derivable en $x$ y
+\[
+  (f\circ g)'(x)=f'(g(x))\,g'(x).
+\]
+\end{teorema}
+
+\begin{ejemplo}[]
+Determine el dominio de $F(x)=\sqrt{1/(x^2-4)}$ y calcule su derivada.
+\end{ejemplo}
+\ifmostrarSoluciones
+\begin{solucion}
+El denominador $x^2-4$ debe ser distinto de cero y el radicando debe satisfacer $1/(x^2-4)\ge0$. Como el numerador es positivo, el cociente es positivo exactamente cuando $x^2-4>0$. Esto equivale a $x^2>4$, o $|x|>2$. Por tanto,
+\[
+  \operatorname{Dom}(F)=(-\infty,-2)\cup(2,\infty).
+\]
+En ese dominio podemos escribir $F(x)=u(x)^{-1/2}$ con $u(x)=x^2-4$. La función interior $u$ es derivable en todo $\mathbb R$ y la exterior $t\mapsto t^{-1/2}$ es derivable para $t>0$. Como $u(x)>0$ en el dominio de $F$, aplicamos la regla de la cadena allí:
+\[
+  F'(x)=-\tfrac12(x^2-4)^{-3/2}\,(2x)
+        =-\frac{x}{(x^2-4)^{3/2}},\qquad |x|>2.
+\]
+\end{solucion}
+\fi
+
+\begin{ejemplo}[un punto especial]
+Calcule la derivada de $G(x)=\sqrt{x^2}$ donde exista. Analice $x=0$.
+\end{ejemplo}
+\ifmostrarSoluciones
+\begin{solucion}
+Como $x^2\ge0$ para todo $x$, el dominio de $G$ es $\mathbb R$. El polinomio interior es derivable en todo punto. La raíz es derivable cuando su argumento es positivo, es decir, cuando $x\ne0$. En esos puntos, la regla de la cadena da
+\[
+  G'(x)=\frac{2x}{2\sqrt{x^2}}=\frac{x}{|x|}.
+\]
+Para decidir qué ocurre en $0$, usamos la definición. Como $G(0)=0$ y $G(h)=|h|$, tenemos
+\[
+  \frac{G(h)-G(0)}{h}=\frac{|h|}{h}
+  =\begin{cases}
+    -1,& h<0,\\
+     1,& h>0.
+  \end{cases}
+\]
+Los límites laterales son distintos, de modo que $G'(0)$ no existe. Si falla una hipótesis de la regla de la cadena, la definición permite decidir el caso. Por ejemplo, $\sqrt{x^4}=x^2$ sí tiene derivada en $0$.
+\end{solucion}
+\fi
+
+\begin{ejercicios}[cadena y dominio]
+\begin{enumerate}
+  \item Exprese $P(x)=[1+(2x-3)^4]^5$ como composición de tres funciones y derive.
+  \item Halle el dominio de $R(x)=\sqrt{1-2x}$, derive en su interior y analice la derivada lateral en $x=1/2$.
+\end{enumerate}
+\end{ejercicios}
+\ifmostrarSoluciones
+\begin{solucion}[de cadena y dominio]
+\begin{enumerate}
+  \item Identificamos $g(x)=2x-3$, $h(t)=1+t^4$ y $f(s)=s^5$. Entonces $P=f\circ h\circ g$. Las tres funciones son polinomios, así que sus dominios y los de sus derivadas son $\mathbb R$. Aplicamos la regla dos veces:
+  \[
+    \begin{aligned}
+      P'(x)&=f'\bigl(h(g(x))\bigr)\,h'(g(x))\,g'(x)\\
+           &=5[1+(2x-3)^4]^4\cdot 4(2x-3)^3\cdot 2\\
+           &=40[1+(2x-3)^4]^4(2x-3)^3.
+    \end{aligned}
+  \]
+  \item La raíz exige $1-2x\ge0$, es decir, $x\le1/2$. Para $x<1/2$ el radicando es positivo y se puede usar la regla de la cadena:
+  \[
+    R'(x)=\frac{-2}{2\sqrt{1-2x}}=-\frac1{\sqrt{1-2x}}.
+  \]
+  En el extremo $R(1/2)=0$. Solo podemos tomar incrementos $h<0$ y el cociente es
+  \[
+    \frac{R(1/2+h)-R(1/2)}h
+    =\frac{\sqrt{-2h}}h=-\frac{2}{\sqrt{-2h}}.
+  \]
+  Cuando $h\to0^-$, el denominador tiende a cero por valores positivos y el cociente tiende a $-\infty$. La derivada lateral izquierda no es finita.
+\end{enumerate}
+\end{solucion}
+\fi
+
+\section*{Teorema de la función inversa}
+
+Si $f$ es inyectiva en un intervalo $I$, cada $y\in f(I)$ tiene una única preimagen $x=f^{-1}(y)$. Para estudiar una inversa local se puede restringir $f$ a un intervalo alrededor del punto que interesa.
+
+\begin{teorema}[función inversa en una variable]
+Sea $I$ un intervalo abierto y $f\colon I\to\mathbb R$ una función con derivada continua. Si $a\in I$ y $f'(a)\ne0$, existe un intervalo abierto $J\subseteq I$ que contiene a $a$ en el que $f$ es inyectiva. La inversa de $f|_J$ es derivable en $f(J)$ y satisface
+\[
+  (f^{-1})'(y)=\frac{1}{f'(f^{-1}(y))},\qquad y\in f(J).
+\]
+En particular, si $b=f(a)$, entonces $(f^{-1})'(b)=1/f'(a)$.
+\end{teorema}
+
+\noindent\begin{minipage}{\linewidth}
+\begin{center}
+\begin{tikzpicture}[x=4.5mm,y=4.5mm,every node/.style={font=\small}]
+  \draw[->,Gris] (0,0)--(10.15,0) node[right] {$x$};
+  \draw[->,Gris] (0,0)--(0,10.15) node[above] {$y$};
+  \draw[dashed,Gris] (0,0)--(9.7,9.7) node[above right] {$y=x$};
+
+  % Las proyecciones de los extremos delimitan los dominios.
+  \draw[densely dotted,Azul] (2,4)--(2,-0.8) (3,9)--(3,-0.8);
+  \draw[densely dotted,Verde] (4,2)--(4,-0.8) (9,3)--(9,-0.8);
+  \foreach \x in {2,3,4,9}
+    \draw[Gris] (\x,0.09)--(\x,-0.09) node[below,fill=white,inner sep=1pt] {$\x$};
+
+  \draw[Azul,thick,domain=2:3,samples=60] plot (\x,{\x*\x});
+  \draw[Verde,thick,domain=4:9,samples=60] plot (\x,{sqrt(\x)});
+  \node[Azul,right] at (3.1,8) {$f|_J$};
+  \node[Verde,above] at (8,3) {$(f|_J)^{-1}$};
+  \foreach \x/\y in {2/4,3/9}
+    \draw[Azul,thick,fill=white] (\x,\y) circle (1.6pt);
+  \foreach \x/\y in {4/2,9/3}
+    \draw[Verde,thick,fill=white] (\x,\y) circle (1.6pt);
+
+  \fill[Azul] ({sqrt(6)},6) circle (1.6pt) node[left] {$P$};
+  \fill[Verde] (6,{sqrt(6)}) circle (1.6pt) node[above] {$Q$};
+
+  \draw[Azul,very thick] (2,-0.8)--(3,-0.8)
+    node[midway,below=2pt] {$J=(2,3)$};
+  \draw[Verde,very thick] (4,-0.8)--(9,-0.8)
+    node[midway,below=2pt] {$f(J)=(4,9)$};
+  \foreach \x in {2,3}
+    \draw[Azul,thick,fill=white] (\x,-0.8) circle (1.6pt);
+  \foreach \x in {4,9}
+    \draw[Verde,thick,fill=white] (\x,-0.8) circle (1.6pt);
+\end{tikzpicture}
+\end{center}
+Para $f(x)=x^2$ restringida a $J=(2,3)$, la imagen $f(J)=(4,9)$ es el dominio de la inversa $x\mapsto\sqrt{x}$, cuya imagen es $J$. La reflexión respecto de $y=x$ intercambia las coordenadas de $P=(\sqrt6,6)$ y $Q=(6,\sqrt6)$. Los círculos abiertos indican extremos excluidos.
+\end{minipage}
+
+Por continuidad, $f'$ conserva su signo en algún intervalo $J$ que contiene a $a$. El teorema del valor medio da la monotonía estricta en $J$. Con la derivabilidad de la inversa establecida, la fórmula resulta de aplicar la regla de la cadena a $f(f^{-1}(y))=y$.
+
+\begin{ejemplo}[derivar sin despejar la inversa]
+Sea $f(x)=x^3+x$. Calcule $(f^{-1})'(2)$.
+\end{ejemplo}
+\ifmostrarSoluciones
+\begin{solucion}
+La derivada $f'(x)=3x^2+1$ es continua y positiva en $\mathbb R$. Por el teorema del valor medio, $f$ es estrictamente creciente, de modo que cada valor de su imagen tiene una sola preimagen.
+
+Para calcular $(f^{-1})'(2)$, el Teorema 2 pide evaluar $f'$ en la preimagen de $2$. Buscamos $a$ tal que $f(a)=2$. Como $f(1)=1^3+1=2$, esa preimagen única es $a=1$. Allí $f'(1)=3\cdot1^2+1=4\ne0$, así que el teorema garantiza la derivabilidad de la inversa en $2$ y da
+\[
+  (f^{-1})'(2)=\frac1{f'(f^{-1}(2))}=\frac1{f'(1)}=\frac14.
+\]
+\end{solucion}
+\fi
+
+\begin{ejemplo}[restricción del dominio]
+Halle la inversa de $f(x)=x^2$ restringida a $(0,\infty)$ y calcule su derivada.
+\end{ejemplo}
+\ifmostrarSoluciones
+\begin{solucion}
+En $(0,\infty)$, la derivada $f'(x)=2x$ es continua y positiva. Por el teorema del valor medio, $f$ es estrictamente creciente en ese intervalo. Su imagen es $(0,\infty)$, pues para cada $y>0$ la ecuación $x^2=y$ tiene exactamente una solución con $x>0$, a saber, $x=\sqrt y$.
+
+Así, $f^{-1}(y)=\sqrt y$ para $y>0$. En cada preimagen $x=\sqrt y$ se cumple $f'(\sqrt y)=2\sqrt y\ne0$. Por el Teorema 2,
+\[
+  (f^{-1})'(y)=\frac1{f'(\sqrt y)}=\frac1{2\sqrt y},
+  \qquad y>0.
+\]
+\end{solucion}
+\fi
+
+\begin{nota}[Derivada nula en el punto de partida]
+La función $f(x)=x^3$ tiene inversa global, pero $f'(0)=0$. El cociente incremental de $f^{-1}$ en $0$ es $\sqrt[3]{h}/h=1/|h|^{2/3}$ para $h\ne0$. Tiende a $+\infty$, de modo que la inversa carece de derivada finita en $0$.
+\end{nota}
+
+\begin{ejercicios}[existencia y pendiente de la inversa]
+\begin{enumerate}
+  \item Verifique que $p(x)=x+x^5$ es inyectiva y calcule $(p^{-1})'(-2)$.
+  \item Restrinja $q(x)=x^2$ a $(-\infty,0)$ y determine $(q^{-1})'(4)$. Compare con la rama positiva.
+\end{enumerate}
+\end{ejercicios}
+\ifmostrarSoluciones
+\begin{solucion}[de la función inversa]
+\begin{enumerate}
+  \item La derivada $p'(x)=1+5x^4$ es continua y positiva en $\mathbb R$. Por el teorema del valor medio, $p$ es estrictamente creciente y, por tanto, inyectiva. Como $p(-1)=-1+(-1)^5=-2$, la preimagen de $-2$ es $-1$. Allí $p'(-1)=6\ne0$, de modo que $(p^{-1})'(-2)=1/6$.
+  \item En $(-\infty,0)$, la derivada $q'(x)=2x$ es continua y negativa. Así, $q$ es estrictamente decreciente e inyectiva. La solución de $x^2=4$ en ese intervalo es $x=-2$, donde $q'(-2)=-4\ne0$. La pendiente de la inversa en $4$ es $1/q'(-2)=-1/4$.
+
+  En $(0,\infty)$, $q'$ es positiva y la preimagen de $4$ es $2$. Como $q'(2)=4$, la pendiente de esa inversa en $4$ es $1/4$. Las pendientes tienen signos opuestos porque las dos restricciones tienen distinta monotonía.
+\end{enumerate}
+\end{solucion}
+\fi
+
+\Needspace{19\baselineskip}
+\section*{Derivadas de funciones elementales}
+
+\begin{resumen}[ de fórmulas]
+Los ángulos se miden en radianes. Las fórmulas con un denominador se aplican donde este es distinto de cero.
+\[
+  \begin{array}{c|c@{\qquad}c|c}
+    f(x) & f'(x) & f(x) & f'(x)\\ \hline
+    \sin x & \cos x & \cos x & -\sin x\\
+    \tan x & \sec^2 x & \cot x & -\csc^2 x\\
+    \sec x & \sec x\tan x & \csc x & -\csc x\cot x
+  \end{array}
+\]
+La tangente y la secante requieren $\cos x\ne0$. La cotangente y la cosecante requieren $\sin x\ne0$.
+\[
+  \begin{array}{c|c|c}
+    f(x) & f'(x) & \text{Dominio}\\ \hline
+    e^x & e^x & \mathbb R\\
+    a^x & a^x\ln a & \mathbb R\\
+    \ln x & 1/x & x>0\\
+    \log_a x & 1/(x\ln a) & x>0
+  \end{array}
+\]
+Para las fórmulas con base $a$ se supone $a>0$ y $a\ne 1$.
+\end{resumen}
+
+Por ejemplo, $\tan x=\sin x/\cos x$ y la regla del cociente da $(\tan x)'=(\cos^2 x+\sin^2 x)/\cos^2 x=\sec^2 x$. Como $\ln$ es la inversa de la exponencial, $(\ln x)'=1/e^{\ln x}=1/x$ para $x>0$. Las fórmulas con base $a$ se obtienen de $a^x=e^{x\ln a}$ y $\log_a x=(\ln x)/(\ln a)$.
+
+\begin{ejemplo}[trigonométrica compuesta]
+Derive $T(x)=\sin(3x^2)$ e indique su dominio.
+\end{ejemplo}
+\ifmostrarSoluciones
+\begin{solucion}
+La función interior $u(x)=3x^2$ y la exterior $s(t)=\sin t$ están definidas y son derivables en $\mathbb R$. Por tanto, $T=s\circ u$ está definida y es derivable para cualquier $x$ real. Evaluamos $s'(t)=\cos t$ en $t=u(x)$ y multiplicamos por $u'(x)=6x$:
+\[
+  T'(x)=s'(u(x))\,u'(x)=\cos(3x^2)\cdot 6x,
+  \qquad x\in\mathbb R.
+\]
+\end{solucion}
+\fi
+
+\begin{ejemplo}[logaritmo y exponencial en una composición]
+Halle el dominio y derive $L(x)=\ln(1-e^{-x})$.
+\end{ejemplo}
+\ifmostrarSoluciones
+\begin{solucion}
+El logaritmo exige $1-e^{-x}>0$. Esto equivale a $e^{-x}<1=e^0$. Como la exponencial es estrictamente creciente, se obtiene $-x<0$, es decir, $x>0$. El dominio de $L$ es $(0,\infty)$.
+
+Para $u(x)=1-e^{-x}$, la regla de la cadena da $u'(x)=-e^{-x}(-1)=e^{-x}$. En el dominio se cumple $u(x)>0$, por lo que podemos usar $(\ln t)'=1/t$ en $t=u(x)$. Al multiplicar numerador y denominador por $e^x$ obtenemos
+\[
+  L'(x)=\frac{e^{-x}}{1-e^{-x}}=\frac{1}{e^x-1},\qquad x>0.
+\]
+\end{solucion}
+\fi
+
+\subsection*{Derivación logarítmica}
+
+\begin{criterio}[potencias de base y exponente variables]
+Si $u$ y $v$ son derivables y $u(x)>0$ en el intervalo considerado, sea $y=u(x)^{v(x)}$. Al tomar logaritmos se obtiene $\ln y=v\ln u$. Derivamos ambos lados y despejamos $y'$:
+\[
+  \frac{y'}{y}=v'\ln u+v\,\frac{u'}{u},
+  \qquad
+  y'=u^v\left(v'\ln u+v\,\frac{u'}{u}\right).
+\]
+Para productos o cocientes de factores no nulos, puede usarse $\ln|y|$. La identidad $(\ln|y|)'=y'/y$ vale en cada intervalo donde $y$ no se anula.
+\end{criterio}
+
+\begin{ejemplo}[base y exponente variables]
+Derive $y=x^{\sin x}$ en el intervalo $x>0$.
+\end{ejemplo}
+\ifmostrarSoluciones
+\begin{solucion}
+En $x>0$ la base es positiva. La potencia $y=x^{\sin x}=e^{\sin x\ln x}$ es entonces positiva y derivable. Al tomar logaritmos resulta $\ln y=\sin x\ln x$.
+
+Derivamos el lado izquierdo mediante la regla de la cadena y el derecho mediante la regla del producto:
+\[
+  \frac{y'}y=\cos x\ln x+\sin x\cdot\frac1x.
+\]
+Multiplicamos por $y=x^{\sin x}$ y concluimos que
+\[
+  y'=x^{\sin x}\left(\cos x\ln x+\frac{\sin x}{x}\right),
+  \qquad x>0.
+\]
+\end{solucion}
+\fi
+
+\begin{ejercicios}[derivadas elementales y método logarítmico]
+\begin{enumerate}
+  \item Derive $A(x)=\tan(2x)$ y $B(x)=3^{x^2}$. Indique dónde valen las fórmulas.
+  \item Halle el dominio y la derivada de $C(x)=\log_2(x^2-1)$.
+  \item Derive $y=(1+x^2)^x$ mediante logaritmos.
+  \item Use $\ln|y|$ para derivar $y=(x-1)^3/(x+2)^2$ cuando $x\ne -2,1$. Halle $y'(1)$ a partir de la función original.
+\end{enumerate}
+\end{ejercicios}
+\ifmostrarSoluciones
+\begin{solucion}[de funciones elementales]
+\begin{enumerate}
+  \item La tangente está definida y es derivable cuando $\cos(2x)\ne0$. Los valores excluidos satisfacen $2x=\pi/2+k\pi$, es decir, $x=\pi/4+k\pi/2$ con $k\in\mathbb Z$. En los demás puntos, la derivada exterior es $\sec^2(2x)$ y la interior es $2$. Por tanto, $A'(x)=2\sec^2(2x)$.
+
+  Para $B$, la exponencial de base $3$ y el polinomio $x^2$ son derivables en todo $\mathbb R$. Evaluamos $(3^t)'=3^t\ln 3$ en $t=x^2$ y multiplicamos por $2x$. Así, $B'(x)=2x\,3^{x^2}\ln 3$ en $\mathbb R$.
+  \item El argumento del logaritmo debe ser positivo. La desigualdad $x^2-1>0$ equivale a $|x|>1$, así que el dominio es $(-\infty,-1)\cup(1,\infty)$. Allí la función interior $u(x)=x^2-1$ es derivable y $u(x)>0$. Por la regla de la cadena,
+  \[
+    C'(x)=\frac1{u(x)\ln 2}\,u'(x)
+         =\frac{2x}{(x^2-1)\ln 2},\qquad |x|>1.
+  \]
+  \item La base $1+x^2$ es positiva para todo $x$ real. Por ello la potencia $y=(1+x^2)^x$ es positiva y derivable en $\mathbb R$, como se ve al escribirla como $e^{x\ln(1+x^2)}$. Tomamos logaritmos y obtenemos $\ln y=x\ln(1+x^2)$. Al derivar por las reglas del producto y de la cadena,
+  \[
+    \frac{y'}y=\ln(1+x^2)+x\frac{2x}{1+x^2}.
+  \]
+  Multiplicamos por $y$ para despejar la derivada, válida para todo $x\in\mathbb R$:
+  \[
+    y'=(1+x^2)^x
+       \left(\ln(1+x^2)+\frac{2x^2}{1+x^2}\right).
+  \]
+  \item La función original está definida si $x\ne-2$ y se anula en $x=1$. Para aplicar el logaritmo necesitamos además $y\ne0$. En los intervalos determinados por esos dos puntos, las propiedades del logaritmo dan
+  \[
+    \ln|y|=3\ln|x-1|-2\ln|x+2|.
+  \]
+  Al derivar obtenemos $y'/y=3/(x-1)-2/(x+2)$. Al multiplicar por $y$,
+  \[
+    y'=y\left(\frac{3}{x-1}-\frac{2}{x+2}\right),
+    \qquad x\ne -2,1.
+  \]
+  En $x=1$ la función sí está definida. Como $y(1)=0$, el cociente incremental para $h\ne0$ suficientemente pequeño es
+  \[
+    \frac{y(1+h)-y(1)}h=\frac{h^3}{(3+h)^2h}
+                       =\frac{h^2}{(3+h)^2}.
+  \]
+  Este cociente tiende a $0$ cuando $h\to0$, así que $y'(1)=0$. En $x=-2$ no hay derivada porque la función no está definida.
+\end{enumerate}
+\end{solucion}
+\fi
+
+\end{document}
