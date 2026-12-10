@@ -1,0 +1,125 @@
+\documentclass[10pt,aspectratio=169]{beamer}
+\input{estilo_talleres.tex}
+\title[Taller 16 · MNIST]{Clasificación de dígitos con MNIST}
+\subtitle{Imágenes como entradas de red y aumento de datos}
+
+\begin{document}
+\portada{TALLER 16}
+
+\begin{frame}{Del perceptrón a una imagen}
+\begin{itemize}
+  \item \textbf{Clase 12} · La neurona combina entradas y aplica una activación.
+  \item \textbf{Clases 13 y 14} · Una red asigna una puntuación a cada clase.
+  \item \textbf{Clase 15} · La pérdida guía las actualizaciones de los pesos.
+\end{itemize}
+\vspace{4mm}
+\begin{center}
+\begin{tikzpicture}[node distance=7mm]
+\node[capa] (x) {Píxeles};
+\node[capa,right=of x] (f) {Red};
+\node[capa,right=of f] (z) {Diez puntuaciones};
+\node[salida,right=of z] (l) {Pérdida con la etiqueta};
+\draw[flecha] (x)--(f);
+\draw[flecha] (f)--(z);
+\draw[flecha] (z)--(l);
+\end{tikzpicture}
+\end{center}
+\pregunta{Inicio}{¿Qué tiene que aprender una red para seguir leyendo un 7 si se mueve unos píxeles?}
+\end{frame}
+
+\begin{frame}{De una rejilla de píxeles a un lote}
+\begin{columns}[c,onlytextwidth]
+\column{.43\textwidth}
+\[
+\begin{bmatrix}
+0 & 50 & 100\\
+0 & 200 & 255\\
+0 & 120 & 0
+\end{bmatrix}
+\quad\xrightarrow{\;/255\;}\quad [0,1]
+\]
+{\small Ejemplo de intensidades en un recorte de $3\times3$.}
+\column{.53\textwidth}
+\begin{itemize}
+\item MNIST usa un canal y $28\times28$ píxeles por imagen.
+\item PyTorch agrupa en orden \texttt{(N, C, H, W)}. Un lote de 128 tiene forma \texttt{(128, 1, 28, 28)}.
+\item Las etiquetas son enteros de 0 a 9.
+\end{itemize}
+\end{columns}
+\vspace{5mm}
+\pregunta{Práctica 1 · 25 min}{Inspecciona intensidades y etiquetas. Deduce la forma de un lote de imágenes RGB.}
+\end{frame}
+
+\begin{frame}{Qué cambia al pasar de MLP a CNN}
+\begin{center}
+\begin{tikzpicture}[node distance=7mm]
+\node[capa] (a) {$1\times28\times28$};
+\node[capa,right=of a] (b) {Conv + pooling\\$8\times14\times14$};
+\node[capa,right=of b] (c) {Conv + pooling\\$16\times7\times7$};
+\node[salida,right=of c] (d) {Aplanar + lineal\\10 logits};
+\draw[flecha] (a)--(b);
+\draw[flecha] (b)--(c);
+\draw[flecha] (c)--(d);
+\end{tikzpicture}
+\end{center}
+\begin{itemize}
+\item La MLP aplana desde el inicio y aprende pesos por posición.
+\item La convolución comparte filtros entre posiciones. El pooling reduce el tamaño de los mapas.
+\item La entropía cruzada recibe logits y etiquetas. La clase predicha corresponde al mayor logit.
+\end{itemize}
+\pregunta{Práctica 2 · 30 min}{Predice la forma de los mapas y entrena los dos modelos de referencia.}
+\end{frame}
+
+\begin{frame}{Una comparación que aísla el aumento de datos}
+\begin{columns}[T,onlytextwidth]
+\column{.47\textwidth}
+\textbf{Durante el entrenamiento}
+\begin{itemize}
+\item Compara dos CNN con los mismos pesos iniciales, lotes, optimizador y épocas.
+\item En una CNN, mueve los dígitos unos píxeles al azar y rellena con ceros.
+\end{itemize}
+\column{.48\textwidth}
+\textbf{Durante la validación}
+\begin{itemize}
+\item Usa los mismos dígitos originales para todos los modelos.
+\item Evalúa también una vista fija de esos dígitos, con tres píxeles a la derecha y dos hacia abajo.
+\end{itemize}
+\end{columns}
+\vspace{3mm}
+\pregunta{Práctica 3 · 35 min}{Predice cuál condición mejorará y registra las dos métricas. Examina qué sucede si permites desplazamientos mayores.}
+\end{frame}
+
+\begin{frame}{Elegir con validación y explicar un error}
+\begin{itemize}
+\item Calcula la media de las exactitudes de validación original y desplazada.
+\item Evalúa en prueba el modelo elegido. Registra ambas condiciones.
+\item Lee la matriz de confusión. Una celda de fila 4 y columna 9 cuenta cuatros predichos como nueves.
+\item Inspecciona imágenes con y sin desplazamiento para plantear una hipótesis sobre una confusión.
+\end{itemize}
+\vspace{3mm}
+\pregunta{Práctica 4 · 35 min}{Encuentra un error que cambie entre las dos vistas. ¿El desplazamiento recorta un trazo o cambia qué rasgo destaca?}
+\end{frame}
+
+\begin{frame}{Recorrido del taller}
+\small
+\begin{tabular}{@{}rl@{}}
+\toprule
+\textbf{Minutos} & \textbf{Actividad}\\
+\midrule
+0--20 & Repaso y apertura del cuaderno\\
+20--45 & Forma de entrada y particiones\\
+45--75 & Entrenamiento de MLP y CNN\\
+75--85 & Pausa\\
+85--120 & Comparación con aumento de datos\\
+120--155 & Matriz de confusión y prueba final\\
+155--180 & Explicación, discusión y entrega\\
+\bottomrule
+\end{tabular}
+
+\vspace{4mm}
+\pregunta{Evidencia de aprendizaje}{Entrega la tabla de validación, las métricas de prueba del modelo elegido y un error explicado con evidencia visual.}
+\vspace{2mm}
+{\footnotesize \href{https://keras.io/api/datasets/mnist/}{Datos de MNIST} ·
+\href{https://docs.pytorch.org/docs/stable/generated/torch.nn.Conv2d.html}{Convolución en PyTorch}}
+\end{frame}
+\end{document}

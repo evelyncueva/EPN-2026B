@@ -1,0 +1,144 @@
+\documentclass[10pt,aspectratio=169]{beamer}
+\input{estilo_talleres.tex}
+\title[Taller 17 · Segmentación en TC]{Segmentación del bazo en tomografías}
+\subtitle{Transferencia con MobileNetV2 y evaluación por paciente}
+
+\begin{document}
+\portada{TALLER 17}
+
+\begin{frame}{De una etiqueta por imagen a una etiqueta por píxel}
+\begin{columns}[c,onlytextwidth]
+\column{.46\textwidth}
+\textbf{Taller 16 · Clasificación}
+
+\smallskip
+La red recibe la imagen de un dígito y devuelve diez puntuaciones. Elegimos la clase de mayor puntuación.
+
+\medskip
+\textbf{Taller 17 · Segmentación}
+
+\smallskip
+La red recibe un corte axial y devuelve una rejilla. Cada píxel se asigna a bazo o fondo.
+\column{.47\textwidth}
+\centering
+\begin{tikzpicture}[scale=.74]
+\fill[black!80] (0,0) rectangle (3,3);
+\fill[black!44] (1.5,1.5) ellipse (1.3 and 1.03);
+\fill[black!18] (2.26,1.57) ellipse (.27 and .55);
+\fill[black!5] (1.5,.95) circle (.17);
+\draw[flecha] (3.15,1.5)--(3.85,1.5);
+\fill[black!90] (4,0) rectangle (7,3);
+\fill[white] (6.26,1.57) ellipse (.27 and .55);
+\node[below] at (1.5,0) {Corte axial};
+\node[below] at (5.5,0) {Máscara binaria};
+\end{tikzpicture}
+
+{\scriptsize Esquema de la correspondencia espacial.}
+\end{columns}
+\vspace{4mm}
+\pregunta{Inicio}{Considera dos máscaras con igual número de píxeles blancos. ¿Qué necesitas medir para decidir cuál se acerca más a la referencia?}
+\end{frame}
+
+\begin{frame}{Un corte de TC y su máscara}
+\begin{itemize}
+\item Un estudio 3D contiene cortes. Cada posición de un corte tiene una intensidad en unidades Hounsfield (HU).
+\item Una ventana mejora el contraste en un intervalo. En el taller recortamos a $[-150,250]$ HU y escalamos.
+\item Reducimos a $128\times128$ con interpolación bilineal para la imagen y vecino más cercano para la máscara.
+\item Diez cortes como máximo por caso, incluidos cortes con bazo y cortes de fondo cuando están disponibles.
+\end{itemize}
+\vspace{3mm}
+\pregunta{Práctica 1 · 30 min}{Compara dos ventanas y verifica que la máscara y la TC abarquen la misma rejilla. Explica qué valores puede tomar cada una.}
+\end{frame}
+
+\begin{frame}{Separar los estudios antes de muestrear cortes}
+\begin{center}
+\begin{tikzpicture}[node distance=8mm]
+\node[capa] (todos) {12 casos anotados};
+\node[capa,right=of todos,yshift=1.3cm] (ent) {8 casos · entrenamiento};
+\node[capa,right=of todos] (val) {2 casos · validación};
+\node[salida,right=of todos,yshift=-1.3cm] (prueba) {2 casos · prueba};
+\draw[flecha] (todos.east)--(ent.west);
+\draw[flecha] (todos.east)--(val.west);
+\draw[flecha] (todos.east)--(prueba.west);
+\end{tikzpicture}
+\end{center}
+\begin{itemize}
+\item Cortes vecinos comparten anatomía y características de adquisición.
+\item Validación permite elegir el umbral. Los casos de prueba se reservan hasta el final.
+\item Seleccionar cortes con la ayuda de la máscara cambia la composición de la muestra.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Reutilizar filtros y aprender una salida espacial}
+\begin{center}
+\begin{tikzpicture}[node distance=6mm]
+\node[capa] (x) {Corte con ventana\\$1\times128\times128$};
+\node[capa,right=of x] (rgb) {Repetir canal\\y normalizar};
+\node[capa,right=of rgb] (f) {MobileNetV2\\Bloques iniciales};
+\node[salida,right=of f] (s) {Cabeza\\$1\times128\times128$};
+\draw[flecha] (x)--(rgb);
+\draw[flecha] (rgb)--(f);
+\draw[flecha] (f)--(s);
+\end{tikzpicture}
+\end{center}
+\begin{itemize}
+\item ImageNet aporta filtros preentrenados. Conservamos sus pesos y guardamos los mapas de salida.
+\item Entrenamos convoluciones nuevas sobre esos mapas. La interpolación lleva los logits a la rejilla del corte.
+\item La sigmoide asigna una puntuación por píxel. Después aplicamos un umbral.
+\end{itemize}
+\pregunta{Práctica 2 · 30 min}{Identifica qué parámetros reciben gradientes. Predice qué pasaría si solo guardáramos un promedio por canal.}
+\end{frame}
+
+\begin{frame}{Cuánto se superponen dos máscaras}
+\begin{columns}[c,onlytextwidth]
+\column{.45\textwidth}
+\[
+\operatorname{Dice}(P,G)=\frac{2|P\cap G|}{|P|+|G|}
+\]
+\smallskip
+\textbf{Ejemplo}\par
+12 píxeles de referencia, 10 predichos, 8 en común. El Dice es $16/22\approx 0.73$.
+\column{.50\textwidth}
+\begin{itemize}
+\item Compara la cabeza con una máscara vacía y con una máscara espacial fija derivada del entrenamiento.
+\item Acumula el solapamiento en los cortes de cada paciente y promedia por paciente.
+\item Cuenta los cortes de fondo en los que aparece algún falso positivo.
+\end{itemize}
+\end{columns}
+\vspace{3mm}
+\pregunta{Práctica 3 · 30 min}{Elige el umbral con el Dice medio en validación. Explica cuándo la exactitud por píxel puede ser alta pese a un Dice bajo.}
+\end{frame}
+
+\begin{frame}{Describir dónde falla el modelo}
+\begin{itemize}
+\item Registra el Dice por caso para la cabeza, la máscara fija y la máscara vacía.
+\item Localiza falsos positivos y falsos negativos en un corte. Relaciónalos con la anatomía visible o con el contorno.
+\item Considera el efecto del tamaño muestral, los cortes elegidos y la resolución de 128 píxeles.
+\end{itemize}
+\vspace{3mm}
+\pregunta{Práctica 4 · 30 min}{Selecciona un caso y un corte. Muestra el corte, la referencia y la predicción y explica un fallo observable.}
+\end{frame}
+
+\begin{frame}{Recorrido del taller}
+\small
+\begin{tabular}{@{}rl@{}}
+\toprule
+\textbf{Minutos} & \textbf{Actividad}\\
+\midrule
+0--25 & Repaso, salida espacial y apertura del cuaderno\\
+25--55 & TC, ventana y partición por caso\\
+55--85 & Extractor congelado y cabeza de segmentación\\
+85--95 & Pausa\\
+95--125 & Entrenamiento, Dice y umbral\\
+125--155 & Evaluación por caso y ejemplos de error\\
+155--180 & Discusión y entrega\\
+\bottomrule
+\end{tabular}
+
+\vspace{3mm}
+\pregunta{Evidencia de aprendizaje}{Entrega el umbral, el Dice por paciente y una superposición interpretada. Explica los límites de la evaluación.}
+\vspace{2mm}
+{\footnotesize \href{https://doi.org/10.1038/s41467-022-30695-9}{Antonelli et al. · MSD Task09 Spleen} ·
+\href{https://docs.pytorch.org/vision/stable/models/generated/torchvision.models.mobilenet_v2.html}{MobileNetV2 en Torchvision}}
+\end{frame}
+\end{document}

@@ -1,0 +1,37 @@
+% Estilo compartido basado en la presentación de la clase 15.
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[spanish,es-nodecimaldot]{babel}
+\usepackage{booktabs,tikz,amsmath}
+\usetikzlibrary{arrows.meta,positioning}
+
+\definecolor{fondo}{RGB}{18,49,90}
+\definecolor{verde}{HTML}{087F6B}
+\definecolor{naranja}{HTML}{D65324}
+\setbeamercolor{normal text}{fg=fondo,bg=white}
+\setbeamercolor{structure}{fg=fondo}
+\setbeamercolor{frametitle}{fg=fondo,bg=white}
+\setbeamercolor{preguntabox}{fg=fondo,bg=yellow!17}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize items}[circle]
+\setbeamersize{text margin left=8mm,text margin right=8mm}
+\setbeamertemplate{frametitle}{\vspace{2mm}\bfseries\insertframetitle\par\vspace{-2mm}\rule{\textwidth}{0.4pt}}
+\setbeamertemplate{footline}{\hspace{8mm}\insertshorttitle\hfill\insertframenumber/\inserttotalframenumber\hspace{8mm}\vspace{3mm}}
+\newcommand{\pregunta}[2]{%
+  \begin{beamercolorbox}[sep=.65em,wd=\linewidth]{preguntabox}
+    \textbf{#1}\par\smallskip #2
+  \end{beamercolorbox}}
+\newcommand{\portada}[1]{%
+  \begin{frame}[plain]
+    \vspace{6mm}{\small #1\par}\vspace{6mm}
+    {\LARGE\bfseries\inserttitle\par}\vspace{3mm}
+    {\color{fondo}\rule{.92\textwidth}{1pt}}\par
+    {\large\insertsubtitle\par}\vspace{8mm}
+    {\small \insertinstitute\par}\vfill
+  \end{frame}}
+\tikzset{capa/.style={draw=fondo,rounded corners,fill=verde!8,align=center,
+    inner xsep=6pt,minimum height=10mm},
+    salida/.style={capa,fill=naranja!12},
+    flecha/.style={-{Latex},thick,verde}}
+\institute{Aprendizaje Automático Inicial · Ciencia de Datos}
