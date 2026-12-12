@@ -1,0 +1,230 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noshorthands]{babel}
+\usepackage{amsmath,amssymb,booktabs,geometry,xcolor,tikz,listings,hyperref}
+\usetikzlibrary{positioning,arrows.meta,calc,matrix}
+\geometry{margin=2.3cm}
+\definecolor{azul}{HTML}{245A81}
+\definecolor{verde}{HTML}{207D75}
+\definecolor{gris}{HTML}{F1F4F6}
+\hypersetup{colorlinks=true,linkcolor=azul,urlcolor=azul}
+\lstset{language=Python,basicstyle=\ttfamily\small,backgroundcolor=\color{gris},keywordstyle=\color{azul}\bfseries,commentstyle=\color{verde},breaklines=true,showstringspaces=false,frame=single,rulecolor=\color{gray!30},columns=fullflexible}
+\tikzset{bloque/.style={draw=azul,rounded corners,fill=azul!7,align=center,minimum height=9mm,font=\small},flecha/.style={-{Latex},thick,draw=azul}}
+\newcommand{\figcap}[1]{\par\smallskip{\small\itshape #1}\par}
+\newcommand{\digito}[3]{\begin{scope}[shift={(#1,#2)},scale=.09]\fill[black!90] (0,0) rectangle (28,28);\draw[white,line width=2.5pt,line cap=round,line join=round] (6+#3,21) -- (21+#3,21) -- (11+#3,5);\end{scope}}
+\title{\textbf{Clasificación de imágenes con MNIST}\\\large Guía de estudio del Taller 16: MLP, CNN y aumento de datos}
+\author{}\date{}
+\begin{document}
+\maketitle
+\noindent Esta guía desarrolla el notebook \texttt{16-Taller-Imagenes-MNIST.ipynb}. Las figuras son esquemas didácticos, no resultados de entrenamiento. El objetivo es comprender cómo se representan las imágenes, cómo se entrenan las redes en PyTorch y cómo se evalúa su robustez a traslaciones.
+\tableofcontents
+\section{Esquema general}
+\begin{center}
+\begin{tikzpicture}[node distance=6mm]
+\node[bloque] (a) {MNIST: imágenes y etiquetas};
+\node[bloque,below=of a] (b) {Normalización y tensores};
+\node[bloque,below left=10mm and 12mm of b] (c) {MLP};
+\node[bloque,below=10mm of b] (d) {CNN};
+\node[bloque,below right=10mm and 12mm of b] (e) {CNN + aumento};
+\node[bloque,below=15mm of d] (f) {Entrenamiento y validación};
+\node[bloque,below=of f] (g) {Selección por exactitud media};
+\node[bloque,below=of g] (h) {Prueba original y desplazada\\Matriz de confusión};
+\foreach \x/\y in {a/b,b/c,b/d,b/e,c/f,d/f,e/f,f/g,g/h}{\draw[flecha] (\x)--(\y);}
+\end{tikzpicture}
+\figcap{Figura 1. Flujo del experimento.}
+\end{center}
+\section{MNIST y representación de imágenes}
+MNIST contiene dígitos manuscritos de 0 a 9. Cada imagen es una matriz de $28\times28$ intensidades de 0 a 255, con un único canal. El taller reserva 8000 imágenes para entrenamiento, 2000 para validación y 10000 para prueba oficial; las restantes 50000 de entrenamiento oficial no se utilizan. El modo simulado genera dígitos tipográficos y usa 2200, 600 y 700 ejemplos, respectivamente.
+\begin{center}
+\begin{tikzpicture}[x=.00017cm,y=.65cm]
+\foreach \n/\v/\l/\col in {0/8000/Entrenamiento/azul,1/2000/Validación/verde,2/10000/Prueba/blue,3/50000/No utilizados/gray}{\node[anchor=east,font=\small] at (0,-\n){\l};\fill[\col!60] (0,-\n-.23) rectangle (\v,-\n+.23);\node[anchor=west,font=\small] at (\v,-\n){\v};}
+\end{tikzpicture}
+\figcap{Figura 2. Distribución de las 70000 imágenes de MNIST.}
+\end{center}
+\subsection{Conversión a tensores}
+\begin{lstlisting}
+def a_tensores(imagenes, etiquetas):
+    entradas = torch.from_numpy(imagenes).float().unsqueeze(1) / 255
+    return entradas, torch.from_numpy(etiquetas).long()
+\end{lstlisting}
+\texttt{from\_numpy} convierte a tensor, \texttt{float} permite operar con reales, \texttt{unsqueeze(1)} agrega el canal y dividir por 255 normaliza a $[0,1]$. Las etiquetas se convierten a enteros largos, sin one-hot. PyTorch usa el orden $(N,C,H,W)$.
+\begin{center}
+\begin{tikzpicture}
+\foreach \i in {4,3,2,1}{\filldraw[fill=azul!15,draw=azul] (\i*.22,\i*.22) rectangle ++(2.52,2.52);}
+\digito{0}{0}{0}
+\draw[<->] (0,-.18)--node[below]{28 (W)}(2.52,-.18);
+\draw[<->] (-.18,0)--node[left]{28 (H)}(-.18,2.52);
+\node[align=left,right] at (3.6,1.5){$N=8000$ imágenes\\$C=1$ canal\\$H=W=28$};
+\end{tikzpicture}
+\figcap{Figura 3. Tensor de imágenes; las láminas representan ejemplos del lote.}
+\end{center}
+\begin{lstlisting}
+x_ent.shape  # (8000, 1, 28, 28)
+y_ent.shape  # (8000,)
+x_val.shape  # (2000, 1, 28, 28)
+x_ent[0, 0, 14, 14]  # pixel de la primera imagen
+\end{lstlisting}
+Un lote RGB de 32 imágenes de $64\times64$ tendría forma $(32,3,64,64)$.
+\section{Primera arquitectura: MLP}
+\begin{lstlisting}
+def crear_mlp():
+    return nn.Sequential(nn.Flatten(), nn.Linear(28 * 28, 64),
+                         nn.ReLU(), nn.Linear(64, 10))
+\end{lstlisting}
+\begin{center}
+\begin{tikzpicture}
+\digito{0}{0}{0}
+\foreach \i in {0,...,5}{\node[circle,draw=azul,fill=azul!15,inner sep=2.5pt] (a\i) at (4,\i*.48){ };}
+\foreach \i in {0,...,4}{\node[circle,draw=verde,fill=verde!20,inner sep=3pt] (b\i) at (6,.25+\i*.48){ };}
+\foreach \i in {0,...,9}{\node[circle,draw=azul,fill=azul!10,inner sep=2pt] (c\i) at (8,\i*.32-.2){ };\node[right,font=\scriptsize] at (c\i.east){\i};}
+\foreach \i in {0,...,5}{\foreach \j in {0,...,4}{\draw[gray!45] (a\i)--(b\j);}}
+\foreach \i in {0,...,4}{\foreach \j in {0,...,9}{\draw[gray!40] (b\i)--(c\j);}}
+\draw[flecha] (2.6,1.25)--(3.7,1.25);
+\node[below] at (1.26,-.45){Imagen};\node[below] at (4,-.45){784 entradas};\node[below] at (6,-.45){64 neuronas};\node[below] at (8,-.45){10 logits};
+\end{tikzpicture}
+\figcap{Figura 4. MLP; se omiten neuronas para facilitar la lectura.}
+\end{center}
+\texttt{Flatten} transforma $X\in\mathbb R^{28\times28}$ en $x\in\mathbb R^{784}$. Las capas calculan
+\[a^{(1)}=W^{(1)}x+b^{(1)},\quad h=\max(0,a^{(1)}),\quad z=W^{(2)}h+b^{(2)}.\]
+Aquí $W^{(1)}\in\mathbb R^{64\times784}$, $W^{(2)}\in\mathbb R^{10\times64}$ y $z\in\mathbb R^{10}$. La ReLU actúa componente a componente. La MLP conserva los valores de todos los píxeles, pero no incorpora explícitamente conexiones espaciales locales ni pesos compartidos.
+\begin{center}\begin{tabular}{lrrr}\toprule Capa & Pesos & Sesgos & Total\\\midrule Linear (784,64)&50176&64&50240\\Linear (64,10)&640&10&650\\\midrule Total&50816&74&50890\\\bottomrule\end{tabular}\end{center}
+\section{Segunda arquitectura: CNN}
+\begin{lstlisting}
+def crear_cnn():
+    return nn.Sequential(
+        nn.Conv2d(1, 8, kernel_size=3, padding=1),
+        nn.ReLU(), nn.MaxPool2d(2),
+        nn.Conv2d(8, 16, kernel_size=3, padding=1),
+        nn.ReLU(), nn.MaxPool2d(2),
+        nn.Flatten(), nn.Linear(16 * 7 * 7, 10))
+\end{lstlisting}
+\begin{center}
+\begin{tikzpicture}[scale=.9,transform shape]
+\foreach \x/\s/\n/\lab in {0/1.8/1/{Entrada},3/1.8/8/{Conv 1},6/1.15/8/{Pool 1},8.7/1.15/16/{Conv 2},11.5/.65/16/{Pool 2}}{\foreach \i in {3,2,1,0}{\filldraw[fill=azul!12,draw=azul] (\x+\i*.09,\i*.09) rectangle ++(\s,\s);}\node[below,font=\small] at (\x+\s/2,-.15){\lab};}
+\foreach \x/\y in {2.2/2.9,5.2/5.9,7.5/8.6,10.2/11.4}{\draw[flecha] (\x,.55)--(\y,.55);}
+\node[font=\small] at (.9,-.85){$1\times28\times28$};\node[font=\small] at (3.9,-.85){$8\times28\times28$};\node[font=\small] at (6.6,-.85){$8\times14\times14$};\node[font=\small] at (9.3,-.85){$16\times14\times14$};\node[font=\small] at (12,-.85){$16\times7\times7$};
+\node[bloque] (f) at (9,-1.8){Flatten: 784};\node[bloque] (g) at (5.7,-1.8){Linear: 10 logits};\draw[flecha] (12,-1.1)|-(f);\draw[flecha] (f)--(g);
+\end{tikzpicture}
+\figcap{Figura 5. Dimensiones de los mapas de características (sin eje de lote).}
+\end{center}
+\subsection{Convolución y filtros}
+La primera capa aprende ocho filtros de $3\times3$. En PyTorch la operación es técnicamente una correlación cruzada, pues no invierte el kernel. Para un canal de salida $k$:
+\[z_{k,i,j}=b_k+\sum_{c=1}^{C_{in}}\sum_{u=0}^{2}\sum_{v=0}^{2} W_{k,c,u,v}X_{c,i+u-P,j+v-P}.\]
+Los índices externos se rellenan con ceros. Los pesos se comparten en todas las posiciones y se aprenden mediante backpropagation.
+\begin{center}
+\begin{tikzpicture}[x=.53cm,y=.53cm]
+\foreach \row [count=\i from 0] in {{0,0,0,0,0},{0,1,1,0,0},{0,1,1,0,0},{0,1,1,0,0},{0,0,0,0,0}}{\foreach \v [count=\j from 0] in \row{\filldraw[fill=azul!15,draw=gray] (\j,-\i) rectangle ++(1,-1);\node at (\j+.5,-\i-.5){\v};}}
+\draw[orange,very thick] (1,-1) rectangle (4,-4);
+\foreach \i in {0,1,2}{\foreach \j in {0,1,2}{\pgfmathtruncatemacro{\v}{\j-1}\filldraw[fill=verde!15,draw=gray] (7+\j,-1-\i) rectangle ++(1,-1);\node at (7.5+\j,-1.5-\i){\v};}}
+\foreach \row [count=\i from 0] in {{2,-2,-2},{3,-3,-3},{2,-2,-2}}{\foreach \v [count=\j from 0] in \row{\filldraw[fill=azul!10,draw=gray] (12+\j,-1-\i) rectangle ++(1,-1);\node at (12.5+\j,-1.5-\i){\v};}}
+\draw[orange,very thick] (13,-2) rectangle ++(1,-1);
+\node at (6,-2.5){$\times$};\node at (11,-2.5){$=$};\node at (2.5,.6){Imagen};\node at (8.5,.6){Filtro};\node at (13.5,.6){Salida};
+\end{tikzpicture}
+\figcap{Figura 6. Ejemplo sin padding ni sesgo: la ventana central produce $-3$.}
+\end{center}
+\subsection{Padding y tamaño de salida}
+Con dilatación unitaria, kernel $K$, padding $P$ y stride $S$:
+\[H_{out}=\left\lfloor\frac{H_{in}+2P-K}{S}\right\rfloor+1.\]
+Para $H_{in}=28,P=1,K=3,S=1$, resulta $H_{out}=28$. Un lote de 128 imágenes pasa de $(128,1,28,28)$ a $(128,8,28,28)$.
+\subsection{MaxPooling}
+\texttt{MaxPool2d(2)} conserva el máximo de cada región $2\times2$, con stride 2 por defecto. Reduce las dimensiones espaciales: $28\to14\to7$.
+\begin{center}
+\begin{tikzpicture}[x=.65cm,y=.65cm]
+\foreach \row [count=\i from 0] in {{1,3,2,0},{4,2,1,5},{0,2,6,1},{3,1,2,4}}{\foreach \v [count=\j from 0] in \row{\pgfmathtruncatemacro{\k}{2*floor(\i/2)+floor(\j/2)}\ifcase\k\def\co{blue}\or\def\co{green}\or\def\co{orange}\or\def\co{violet}\fi\filldraw[fill=\co!20,draw=white] (\j,-\i) rectangle ++(1,-1);\node at (\j+.5,-\i-.5){\v};}}
+\draw[flecha] (4.4,-2)--node[above]{Máximo}(6.5,-2);
+\foreach \v/\x/\y/\co in {4/7/-1/blue,5/8/-1/green,3/7/-2/orange,6/8/-2/violet}{\filldraw[fill=\co!20,draw=white] (\x,\y) rectangle ++(1,-1);\node at (\x+.5,\y-.5){\v};}
+\node at (2,-4.5){$4\times4$};\node at (8,-3.5){$2\times2$};
+\end{tikzpicture}
+\figcap{Figura 7. Reducción espacial por máximos locales.}
+\end{center}
+\subsection{Parámetros entrenables}
+\begin{center}\begin{tabular}{llr}\toprule Capa & Cálculo & Total\\\midrule Conv2d (1,8)&$8(1\cdot3\cdot3+1)$&80\\Conv2d (8,16)&$16(8\cdot3\cdot3+1)$&1168\\Linear (784,10)&$784\cdot10+10$&7850\\\midrule Total&&9098\\\bottomrule\end{tabular}\end{center}
+\begin{center}\begin{tikzpicture}[x=.00018cm,y=.7cm]
+\node[left] at (0,0){MLP};\fill[azul!70] (0,-.25) rectangle (50890,.25);\node[right] at (50890,0){50890};
+\node[left] at (0,-1){CNN};\fill[verde!70] (0,-1.25) rectangle (9098,-.75);\node[right] at (9098,-1){9098};
+\end{tikzpicture}\figcap{Figura 8. La CNN tiene aproximadamente un 82,1\% menos de parámetros.}\end{center}
+\section{Softmax y entropía cruzada}
+Ambas redes producen logits $z_0,\ldots,z_9$. Softmax transforma estos valores en probabilidades:
+\[p_k=\frac{e^{z_k}}{\sum_{j=0}^{9}e^{z_j}},\qquad \sum_k p_k=1.\]
+Para la etiqueta verdadera $y$, $L=-\log p_y$. Por ejemplo, si $y=7$ y $p_7=0.85$, $L\approx0.1625$.
+\begin{center}\begin{tikzpicture}[x=.85cm,y=3.5cm]
+\foreach \i/\p in {0/.01,1/.01,2/.02,3/.01,4/.01,5/.01,6/.01,7/.85,8/.02,9/.05}{\ifnum\i=7\def\co{verde}\else\def\co{azul!45}\fi\fill[\co] (\i,0) rectangle ++(.6,\p);\node[below] at (\i+.3,0){\i};}
+\draw[->] (-.3,0)--(-.3,1);\node[left] at (-.3,.85){0.85};\node[above] at (7.3,.85){85\%};\node[below] at (4.8,-.1){Dígito};
+\end{tikzpicture}\figcap{Figura 9. Distribución ilustrativa de probabilidades; suma igual a uno.}\end{center}
+\begin{lstlisting}
+criterio = nn.CrossEntropyLoss()
+logits = modelo_cnn(x_val[:1])
+probabilidades = logits.softmax(dim=1)
+perdida = F.cross_entropy(logits, y_val[:1])
+\end{lstlisting}
+No se añade softmax al modelo durante el entrenamiento: \texttt{CrossEntropyLoss} combina log-softmax y la pérdida de log-verosimilitud negativa, promediando el lote. Para una muestra, $\partial L/\partial z_k=p_k-\mathbf1_{k=y}$. La predicción es \texttt{argmax(dim=1)}.
+\section{Entrenamiento en PyTorch}
+El notebook usa 4 épocas, lotes de 128, tasa de aprendizaje 0.003, Adam y semilla 26. Una época recorre el conjunto de entrenamiento. Cada lote produce una actualización.
+\begin{lstlisting}
+optimizador = torch.optim.Adam(modelo.parameters(), lr=0.003)
+criterio = nn.CrossEntropyLoss()
+# Dentro del bucle de lotes:
+optimizador.zero_grad()
+perdida = criterio(modelo(imagenes_lote), etiquetas_lote)
+perdida.backward()
+optimizador.step()
+\end{lstlisting}
+\begin{center}\begin{tikzpicture}[node distance=6mm]
+\node[bloque] (a){Forward: $z=f_\theta(X)$};\node[bloque,below=of a] (b){Pérdida: $L=\mathrm{CE}(z,y)$};\node[bloque,below=of b] (c){Backpropagation: $g=\nabla_\theta L$};\node[bloque,below=of c] (d){Adam: actualización de $\theta$};
+\draw[flecha](a)--(b);\draw[flecha](b)--(c);\draw[flecha](c)--(d);\draw[flecha](d.east)--++(1,0)|-(a.east);
+\end{tikzpicture}\figcap{Figura 10. Ciclo de entrenamiento para cada lote.}\end{center}
+\texttt{zero\_grad} borra gradientes acumulados; \texttt{backward} usa diferenciación automática; \texttt{step} actualiza parámetros. La pérdida de época es una media ponderada por tamaño de lote. Se registra la exactitud de validación original después de cada época. \texttt{eval()} y \texttt{inference\_mode()} se usan en predicción.
+\section{Aumento de datos}
+La tercera red es una CNN con la misma arquitectura. Durante el entrenamiento se generan desplazamientos independientes por imagen, $d_x,d_y\in\{-3,-2,-1,0,1,2,3\}$. La etiqueta no cambia. La función de traslación usa una rejilla de coordenadas de origen y rellena con ceros.
+\begin{lstlisting}
+def trasladar(lote, dx, dy):
+    n, _, alto, ancho = lote.shape
+    afin = lote.new_zeros((n, 2, 3))
+    afin[:, 0, 0] = afin[:, 1, 1] = 1
+    afin[:, 0, 2] = -2 * dx / ancho
+    afin[:, 1, 2] = -2 * dy / alto
+    rejilla = F.affine_grid(afin, lote.shape, align_corners=False)
+    return F.grid_sample(lote, rejilla, padding_mode="zeros",
+                         align_corners=False)
+\end{lstlisting}
+Los signos negativos aparecen porque se busca la coordenada de entrada correspondiente a cada píxel de salida: $T_{d_x,d_y}(X)[i,j]=X[i-d_y,j-d_x]$. Para desplazamientos enteros se conservan los valores salvo efectos numéricos y recortes.
+\begin{center}\begin{tikzpicture}
+\digito{0}{0}{0}
+\begin{scope}[shift={(4,0)},scale=.09]\fill[black!90](0,0)rectangle(28,28);\clip(0,0)rectangle(28,28);\draw[white,line width=2.5pt,line cap=round,line join=round](9,19)--(24,19)--(14,3);\end{scope}
+\draw[flecha] (2.7,1.25)--node[above,font=\small]{$(+3,+2)$}(3.8,1.25);\node[below] at (1.26,0){Original: 7};\node[below] at (5.26,0){Desplazada: 7};
+\end{tikzpicture}\figcap{Figura 11. Traslación de tres píxeles a la derecha y dos hacia abajo.}\end{center}
+\begin{lstlisting}
+MAX_PIXELES = 3
+modelos[nombre_aumento], historiales[nombre_aumento] = entrenar(
+    crear_cnn, desplazamiento=MAX_PIXELES)
+\end{lstlisting}
+Se busca aprender $f_\theta(T_d x)\approx f_\theta(x)$, sin garantizar invariancia exacta. Una traslación excesiva puede cortar trazos; un giro de 180 grados puede cambiar un 6 por un 9. Las dos CNN comparten inicialización, orden de lotes, optimizador y épocas; así se aísla el efecto del aumento en esta comparación.
+\section{Validación y selección}
+Todos los modelos se evalúan en las mismas imágenes originales y en su vista fija trasladada $(3,2)$. La exactitud es
+\[A=\frac1N\sum_{i=1}^N\mathbf1_{\hat y_i=y_i},\qquad S=\frac{A_{original}+A_{desplazada}}{2}.\]
+\begin{center}\begin{tabular}{lrrr}\toprule Modelo&Original&Desplazada&Media\\\midrule MLP&---&---&---\\CNN&---&---&---\\CNN con aumento&---&---&---\\\bottomrule\end{tabular}\end{center}
+\begin{lstlisting}
+elegido = max(tabla_val, key=lambda nombre: sum(tabla_val[nombre]) / 2)
+\end{lstlisting}
+El notebook grafica pérdida de entrenamiento y exactitud de validación original por época. Una mejora en datos desplazados puede coexistir con una caída en originales porque el aumento modifica la distribución de entrenamiento. No se ha ejecutado el entrenamiento para esta guía; no se inventan métricas ni un ganador.
+\section{Prueba final y matriz de confusión}
+Una vez elegido el modelo, se evalúa en las 10000 imágenes oficiales originales y desplazadas. La matriz de confusión se calcula sobre prueba desplazada:
+\[M_{ij}=\#\{n:y_n=i,\hat y_n=j\}.\]
+\begin{lstlisting}
+matriz = torch.bincount(10 * y_prueba + pred_desplazada,
+                       minlength=100).reshape(10, 10)
+\end{lstlisting}
+\begin{center}\begin{tikzpicture}[x=.43cm,y=.43cm]
+\foreach \i in {0,...,9}{\foreach \j in {0,...,9}{\ifnum\i=\j\def\co{azul!85}\else\def\co{azul!7}\fi\filldraw[fill=\co,draw=white](\j,-\i)rectangle++(1,-1);}\node[left]at(0,-\i-.5){\i};\node[below]at(\i+.5,-10){\i};}
+\fill[azul!45](9,-4)rectangle++(1,-1);\fill[azul!45](1,-7)rectangle++(1,-1);\fill[azul!45](8,-3)rectangle++(1,-1);
+\node[rotate=90]at(-1.6,-5){Etiqueta real};\node at(5,-11.5){Predicción};
+\end{tikzpicture}\figcap{Figura 12. Matriz esquemática, no resultados reales. Diagonal: aciertos; fuera de diagonal: errores.}\end{center}
+El código anula la diagonal, localiza la confusión fuera de diagonal más frecuente y muestra hasta cuatro pares de imágenes originales y desplazadas, con sus predicciones. Así se puede investigar si un recorte, un trazo ambiguo o la posición contribuyó al error.
+\section{Entrega y conceptos clave}
+La entrega solicita la tabla de validación, semilla y desplazamiento máximo, modelo seleccionado, exactitudes de prueba original y desplazada, evidencia visual de un error y una hipótesis explicativa. Se pide además identificar la comparación que aísla el aumento. Como experimento opcional, se puede probar un máximo de cinco píxeles o diseñar otra transformación usando solo entrenamiento o validación.
+\begin{center}\begin{tabular}{lll}\toprule Concepto&MLP&CNN\\\midrule Entrada efectiva&Vector de 784&Mapas espaciales\\Conexiones&Densas&Locales y compartidas\\Parámetros&50890&9098\\Salida&10 logits&10 logits\\Pérdida&Entropía cruzada&Entropía cruzada\\\bottomrule\end{tabular}\end{center}
+En comparación con un perceptrón implementado manualmente, PyTorch automatiza los gradientes. En comparación con Keras, aquí se usan etiquetas enteras y logits directamente con \texttt{CrossEntropyLoss}. La convolución, los canales, el pooling y el aumento son los conceptos nuevos centrales. En reconstrucción de imágenes, una CNN puede producir una imagen en vez de logits de clasificación.
+\section*{Fuentes y recursos}
+Notebook \texttt{16-Taller-Imagenes-MNIST.ipynb}, Taller 16 (fuente principal). Recursos indicados en el propio notebook: \href{https://keras.io/api/datasets/mnist/}{MNIST en Keras}, \href{https://docs.pytorch.org/docs/stable/generated/torch.nn.Conv2d.html}{Conv2d en PyTorch} y \href{https://poloclub.github.io/cnn-explainer/}{CNN Explainer}.
+\end{document}

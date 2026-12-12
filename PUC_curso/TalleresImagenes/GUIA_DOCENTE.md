@@ -16,10 +16,11 @@ Cada taller dura 180 minutos y se puede impartir por separado. Los cuadernos inc
 
 ## Taller 16 · Pistas para conducir la práctica
 
-- **00:00–00:45.** Recupera la clase 13 para explicar logits y la clase 14 para explicar capas densas. Una imagen gris tiene un canal. En el ejemplo RGB el lote es `(32, 3, 64, 64)`. Haz que una persona prediga las formas y la otra las compruebe en código.
-- **00:45–01:15.** La primera convolución lleva el lote a `(128, 8, 28, 28)`. El relleno conserva la dimensión espacial y cada pooling divide el alto y ancho por dos. La CNN del cuaderno tiene 9 098 parámetros y la MLP tiene 50 890. Pide una explicación basada en el uso compartido de pesos.
+- **00:00–00:20.** Proyecta los dígitos de MNIST y pide dos posibles clases para un ejemplo ambiguo. Recupera logits y entropía cruzada de la clase 13, capas densas de la clase 14 y retropropagación de la clase 15. En el gráfico de la MLP, sigue el efecto de `w₁₁` sobre `h₁` y luego sobre los diez logits. Calcula las pérdidas del ejemplo con etiqueta 7.
+- **00:20–00:45.** Compara los ejes de un lote MNIST con un lote RGB `(32, 3, 64, 64)`. En la convolución de ejemplo, el parche superior derecho aporta 2. Pide calcular los 80 parámetros de la primera convolución real, 8 filtros con 9 pesos y un sesgo cada uno. Abre [CNN Explainer](https://poloclub.github.io/cnn-explainer/) y dedica unos cinco minutos a seguir un kernel y un máximo local. El ejemplo numérico de las diapositivas permite hacer la misma demostración en la pizarra.
+- **00:45–01:15.** Implementa los bloques con `nn.Sequential` y ejecuta las dos redes. La primera convolución lleva el lote a `(128, 8, 28, 28)`. El relleno conserva la dimensión espacial y cada pooling divide el alto y ancho por dos. La CNN tiene 9 098 parámetros y la MLP tiene 50 890. En la celda de softmax, comprueba que las diez probabilidades suman uno y que la entropía cruzada coincide con menos el logaritmo de la probabilidad de la etiqueta.
 - **01:15–01:25.** Pausa.
-- **01:25–02:00.** Controla que se comparen las dos CNN con las mismas condiciones. Pide a cada pareja anticipar qué cambiará entre validación original y desplazada. Al probar otro aumento, deben registrar las métricas previas y tomar una decisión con validación.
+- **01:25–02:00.** Señala la llamada `entrenar(crear_cnn, desplazamiento=3)` y la línea que transforma el lote. Controla que se comparen las dos CNN con las mismas condiciones. Pide a cada pareja anticipar qué cambiará entre validación original y desplazada. Al probar otro aumento, deben registrar las métricas previas y tomar una decisión con validación.
 - **02:00–02:35.** Explica cómo leer una celda fuera de la diagonal. Pide una hipótesis respaldada por el par original/desplazado y compara ejemplos entre grupos.
 - **02:35–03:00.** Revisa la tabla de validación, la selección del modelo, la prueba y el análisis de un error. Se evalúa el diseño de la comparación y su interpretación. El modelo ganador puede variar según la condición medida.
 
@@ -45,4 +46,4 @@ Asigna hasta 2 puntos por criterio en cada taller. Otorga 2 con evidencia correc
 
 ## Editar las presentaciones
 
-Desde `TalleresImagenes/presentacion/`, ejecuta `pdflatex -interaction=nonstopmode -halt-on-error taller16_mnist.tex` dos veces. Repite con `taller17_segmentacion_tc.tex`. Ambos archivos usan `estilo_talleres.tex`.
+Desde `TalleresImagenes/presentacion/`, ejecuta `pdflatex -interaction=nonstopmode -halt-on-error taller16_mnist.tex` dos veces. Repite con `taller17_segmentacion_tc.tex`. Ambos archivos usan `estilo_talleres.tex`. La diapositiva inicial de MNIST toma los ejemplos de la figura 10.3 del [libro del curso](../Miércoles02/mml-book.pdf#page=326).
