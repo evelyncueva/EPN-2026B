@@ -19,6 +19,116 @@
 \maketitle
 \noindent Esta guía desarrolla el notebook \texttt{16-Taller-Imagenes-MNIST.ipynb}. Las figuras son esquemas didácticos, no resultados de entrenamiento. El objetivo es comprender cómo se representan las imágenes, cómo se entrenan las redes en PyTorch y cómo se evalúa su robustez a traslaciones.
 \tableofcontents
+\clearpage
+\section{Práctica paso a paso}
+La sesión dura tres horas. La presentación ocupa 80 minutos, seguida de una
+pausa de 10 minutos. Después de la pausa, trabajen en parejas durante 90 minutos.
+Ejecuten el cuaderno de arriba abajo y completen las actividades A--E en sus
+celdas de desarrollo. Conserven las salidas que respaldan sus respuestas. Los
+horarios se cuentan desde el inicio de la sesión.
+
+\subsection*{1. Preparación en Colab \hfill 01:30--01:40}
+\begin{enumerate}
+\item Abran \href{https://colab.research.google.com/}{Google Colab} y suban
+\texttt{16-Taller-Imagenes-MNIST.ipynb} desde \textbf{Archivo} $\rightarrow$
+\textbf{Subir cuaderno}. Usen un entorno Python con CPU.
+\item Ejecuten la primera celda de código. Para la comparación inicial usen
+\texttt{MODO = "mnist"}, semilla 26, 4 épocas y tamaño de lote 128.
+\item Antes de entrenar, expliquen entre ustedes qué representa cada uno de los
+diez logits y cómo se obtiene la clase predicha.
+\end{enumerate}
+
+\subsection*{2. Carga de MNIST e inspección \hfill 01:40--01:50}
+\begin{enumerate}
+\item Ejecuten la celda de la sección 1, \emph{Una imagen como entrada}. En la
+primera ejecución se descargan unos 11 MB en \texttt{mnist.npz}. Si tienen una
+copia del archivo, súbanla al directorio de trabajo desde el panel
+\textbf{Archivos} y vuelvan a ejecutar la celda.
+\item En modo MNIST, consulten \texttt{x\_ent.shape} y \texttt{x\_val.shape}. Deben
+obtener $(8000,1,28,28)$ y $(2000,1,28,28)$, respectivamente. Localicen un ejemplo
+de cada clase en la gráfica. En la celda vacía de la actividad A, elijan un
+índice \texttt{i} de entrenamiento. Impriman su etiqueta y la intensidad del
+píxel con índices de fila y columna 14. Muestren la imagen en escala de grises
+con \texttt{plt.imshow} y límites de 0 y 1.
+\item Expliquen qué selecciona cada índice y por qué la intensidad está entre
+0 y 1. Escriban la forma esperada para un lote de 32 imágenes RGB de $64\times64$.
+\end{enumerate}
+\noindent Para ensayar sin descarga, cambien \texttt{MODO} a \texttt{"simulado"} en la
+primera celda y ejecuten desde allí. Registren el modo utilizado porque las formas
+y las métricas de ese ensayo corresponden a los dígitos simulados.
+
+\subsection*{3. Entrenamiento de MLP y CNN \hfill 01:50--02:10}
+\begin{enumerate}
+\item En la sección 2, \emph{De una MLP a una CNN}, predigan las dimensiones
+después de la primera convolución y del segundo max pooling. Ejecuten la celda
+que define las redes y entrena \texttt{MLP} y \texttt{CNN}.
+\item En la salida, identifiquen cuántos parámetros tiene cada modelo y cómo
+cambian la pérdida y la exactitud de validación a lo largo de las cuatro épocas.
+La comprobación de formas usa una imagen, por lo que comienza con un eje de lote
+de tamaño 1. Expliquen cómo se modifican esas formas para un lote de 128.
+\item Ejecuten la siguiente celda, que muestra las probabilidades de un ejemplo
+de validación. Comprueben que suman uno antes de redondear. Identifiquen la
+etiqueta, la predicción y la probabilidad de la clase verdadera, y verifiquen
+que su logaritmo negativo coincide con la pérdida que imprime el cuaderno.
+\end{enumerate}
+
+\clearpage
+
+\subsection*{4. Aumento de datos y validación \hfill 02:10--02:30}
+\begin{enumerate}
+\item En la sección 3, \emph{Aumento de datos}, ejecuten la celda que muestra
+pares de dígitos. Comparen cada original con su copia desplazada tres píxeles a la
+derecha y dos hacia abajo. Antes de entrenar, escriban qué esperan que ocurra
+con la exactitud en las dos condiciones de validación.
+\item Ejecuten la celda de entrenamiento con \texttt{MAX\_PIXELES = 3}. Este
+valor permite traslaciones aleatorias de hasta tres píxeles por eje durante el
+entrenamiento de la tercera red. La validación usa el mismo desplazamiento fijo
+para comparar los tres modelos.
+\item Usen la tabla que imprime el cuaderno. La exactitud es el porcentaje de
+aciertos. La columna \emph{Sin traslación} corresponde a las imágenes originales,
+que ya se normalizaron y conservan las posiciones de sus píxeles. Registren el
+modelo con mayor media antes de ejecutar la prueba final.
+\item En la respuesta D, calculen el cambio de exactitud en puntos porcentuales
+entre las dos CNN para cada condición. Escriban qué cambió al activar el aumento
+y qué condiciones se mantuvieron iguales en el entrenamiento.
+\end{enumerate}
+
+\subsection*{5. Prueba final y análisis de un error \hfill 02:30--02:50}
+\begin{enumerate}
+\item En la sección 4, \emph{Una decisión y una evaluación final}, ejecuten la
+celda que empieza con \texttt{elegido}. Comprueben que imprime el modelo
+seleccionado con validación. Anoten sus exactitudes de prueba original y
+desplazada.
+\item Lean la matriz de confusión de la prueba desplazada. Busquen una celda
+fuera de la diagonal. La fila indica la etiqueta real, la columna indica la
+predicción y el valor cuenta cuántas imágenes tuvieron esa confusión.
+\item Elijan un par de imágenes que ilustre un error y conserven la figura
+como evidencia. Registren la etiqueta real y la predicción en cada vista.
+Señalen un detalle visible que motive su hipótesis, por ejemplo, un trazo
+recortado o una forma ambigua.
+\end{enumerate}
+
+\subsection*{6. Entrega y puesta en común \hfill 02:50--03:00}
+Usen la lista de la sección 5 para revisar el cuaderno antes de entregarlo.
+Comprueben que tienen:
+\begin{itemize}
+\item[$\square$] Las actividades A--C con la inspección de un píxel, las formas
+y parámetros de las redes, y la interpretación de una predicción.
+\item[$\square$] La tabla automática de validación y los cambios en puntos
+porcentuales de la actividad D. Incluyan la semilla y el desplazamiento máximo.
+\item[$\square$] El modelo elegido mediante validación y sus dos exactitudes
+de prueba.
+\item[$\square$] Un ejemplo visual de error, con las etiquetas, las predicciones
+y una hipótesis respaldada por lo que observaron.
+\item[$\square$] Una explicación de por qué comparar las dos CNN aísla el
+efecto del aumento y de por qué una mejora en la vista desplazada puede
+coexistir con una caída en la original.
+\end{itemize}
+Si queda tiempo, prueben \texttt{MAX\_PIXELES = 5} o propongan otra transformación.
+Registren el resultado por separado y usen solo entrenamiento y validación para
+esa extensión.
+
+\clearpage
 \section{Esquema general}
 \begin{center}
 \begin{tikzpicture}[node distance=6mm]
@@ -207,7 +317,7 @@ Todos los modelos se evalúan en las mismas imágenes originales y en su vista f
 \begin{lstlisting}
 elegido = max(tabla_val, key=lambda nombre: sum(tabla_val[nombre]) / 2)
 \end{lstlisting}
-El notebook grafica pérdida de entrenamiento y exactitud de validación original por época. Una mejora en datos desplazados puede coexistir con una caída en originales porque el aumento modifica la distribución de entrenamiento. No se ha ejecutado el entrenamiento para esta guía; no se inventan métricas ni un ganador.
+El notebook grafica la pérdida de entrenamiento y la exactitud de validación con los datos originales por época. Una mejora en datos desplazados puede coexistir con una caída usando los datos originales porque el aumento de datos modifica la distribución del entrenamiento.
 \section{Prueba final y matriz de confusión}
 Una vez elegido el modelo, se evalúa en las 10000 imágenes oficiales originales y desplazadas. La matriz de confusión se calcula sobre prueba desplazada:
 \[M_{ij}=\#\{n:y_n=i,\hat y_n=j\}.\]

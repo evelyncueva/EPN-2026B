@@ -14,15 +14,19 @@ Cada taller dura 180 minutos y se puede impartir por separado. Los cuadernos inc
 3. Para TC, ejecuta el taller 17 hasta el primer gráfico en modo `msd`. Si falta NiBabel, ejecuta `%pip install nibabel` en una celda de Colab antes de la preparación. Conserva `msd_bazo_128.npz` desde el panel **Archivos** y compártelo con la atribución del cuaderno. El archivo comprimido reúne hasta 120 cortes y evita que cada pareja descargue cerca de 190 MB de NIfTI. Los pesos preentrenados se descargan por separado.
 4. Si las fuentes externas fallan, cambia el valor de `MODO` a `"simulado"` en la primera celda y reinicia desde el inicio. El taller 16 genera dígitos tipográficos con Pillow y el 17 usa fantomas sencillos y características fijas. Presenta las métricas como resultados de simulación. En el taller 17 conserva la explicación de transferencia de la presentación y muestra qué haría el extractor preentrenado.
 
-## Taller 16 · Pistas para conducir la práctica
+## Taller 16 · Presentación y práctica
+
+La sesión dura 180 minutos. Usa 80 para la presentación, 10 para la pausa y 90 para la práctica en parejas. Comparte la [guía de MNIST](guia_taller01/Guia_MNIST.pdf) con los estudiantes.
 
 - **00:00–00:20.** Proyecta los dígitos de MNIST y pide dos posibles clases para un ejemplo ambiguo. Recupera logits y entropía cruzada de la clase 13, capas densas de la clase 14 y retropropagación de la clase 15. En el gráfico de la MLP, sigue el efecto de `w₁₁` sobre `h₁` y luego sobre los diez logits. Calcula las pérdidas del ejemplo con etiqueta 7.
-- **00:20–00:45.** Compara los ejes de un lote MNIST con un lote RGB `(32, 3, 64, 64)`. En la convolución de ejemplo, el parche superior derecho aporta 2. Pide calcular los 80 parámetros de la primera convolución real, 8 filtros con 9 pesos y un sesgo cada uno. Abre [CNN Explainer](https://poloclub.github.io/cnn-explainer/) y dedica unos cinco minutos a seguir un kernel y un máximo local. El ejemplo numérico de las diapositivas permite hacer la misma demostración en la pizarra.
-- **00:45–01:15.** Implementa los bloques con `nn.Sequential` y ejecuta las dos redes. La primera convolución lleva el lote a `(128, 8, 28, 28)`. El relleno conserva la dimensión espacial y cada pooling divide el alto y ancho por dos. La CNN tiene 9 098 parámetros y la MLP tiene 50 890. En la celda de softmax, comprueba que las diez probabilidades suman uno y que la entropía cruzada coincide con menos el logaritmo de la probabilidad de la etiqueta.
-- **01:15–01:25.** Pausa.
-- **01:25–02:00.** Señala la llamada `entrenar(crear_cnn, desplazamiento=3)` y la línea que transforma el lote. Controla que se comparen las dos CNN con las mismas condiciones. Pide a cada pareja anticipar qué cambiará entre validación original y desplazada. Al probar otro aumento, deben registrar las métricas previas y tomar una decisión con validación.
-- **02:00–02:35.** Explica cómo leer una celda fuera de la diagonal. Pide una hipótesis respaldada por el par original/desplazado y compara ejemplos entre grupos.
-- **02:35–03:00.** Revisa la tabla de validación, la selección del modelo, la prueba y el análisis de un error. Se evalúa el diseño de la comparación y su interpretación. El modelo ganador puede variar según la condición medida.
+- **00:20–00:55.** Compara los ejes de un lote MNIST con un lote RGB `(32, 3, 64, 64)`. En la convolución de ejemplo, el parche superior derecho aporta 2. Pide calcular los 80 parámetros de la primera convolución, 8 filtros con 9 pesos y un sesgo cada uno. Abre [CNN Explainer](https://poloclub.github.io/cnn-explainer/) y dedica unos cinco minutos a seguir un kernel y un máximo local.
+- **00:55–01:20.** Presenta los bloques con `nn.Sequential` y el ciclo de entrenamiento. Muestra dónde se activa el aumento y cómo se usan las dos exactitudes de validación para elegir un modelo.
+- **01:20–01:30.** Pausa.
+- **01:30–01:50.** Las parejas abren Colab, cargan MNIST y comprueban las dimensiones de los tensores. Usa los primeros diez minutos para resolver la apertura del cuaderno y los siguientes diez para inspeccionar los datos.
+- **01:50–02:10.** Las parejas entrenan la MLP y la CNN. Verifica las formas de salida, contrasta los 50 890 parámetros de la MLP con los 9 098 de la CNN y revisa la celda que compara entropía cruzada con el negativo del logaritmo de la probabilidad de la etiqueta.
+- **02:10–02:30.** Señala la llamada `entrenar(crear_cnn, desplazamiento=3)`. Pide una predicción sobre el efecto del aumento, la tabla de las dos validaciones y el modelo elegido antes de la prueba.
+- **02:30–02:50.** Las parejas evalúan el modelo elegido y analizan una celda fuera de la diagonal. Pide una hipótesis respaldada por las imágenes original y desplazada.
+- **02:50–03:00.** Revisa la tabla de validación, las métricas de prueba y el ejemplo de error. Reserva las transformaciones adicionales para parejas que ya completaron la entrega.
 
 ## Taller 17 · Pistas para conducir la práctica
 
