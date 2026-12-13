@@ -52,23 +52,32 @@
 
 En la semana 9 usamos $y'(x)$ para hallar la pendiente de una tangente. En la semana 10 derivamos composiciones con la regla de la cadena. Ahora usaremos ambas ideas en curvas descritas por ecuaciones que relacionan $x$ e $y$.
 
-Llamaremos \textbf{tramo de la curva} a una parte que se puede describir como $y=y(x)$ o $x=x(y)$. En el sílabo, estos tramos se llaman \textbf{ramas}.
+Trabajaremos con \textbf{tramos de la curva} que se pueden describir mediante una función $y=f(x)$.
 
 \subsection*{Derivar sobre un tramo de la curva}
 
-Cuando $y=y(x)$ es derivable, la regla de la cadena y la del producto dan, respectivamente,
-\[
-  \frac{d}{dx}(y^2)=2y\,y',
-  \qquad
-  \frac{d}{dx}(xy)=y+xy'.
-\]
+\begin{definicion}[función implícita y derivación implícita]
+Una ecuación $F(x,y)=0$ define una \textbf{función implícita} $y=f(x)$ en un tramo de la curva si a cada $x$ de un intervalo le corresponde en ese tramo un único valor de $y$. La función satisface $F(x,f(x))=0$ en todo el intervalo.
 
-\begin{ejemplo}[regla de la cadena y del producto]
+Si $f$ es derivable, la \textbf{derivación implícita} consiste en derivar ambos miembros de esa identidad respecto de $x$, teniendo en cuenta que $y=f(x)$. La regla de la cadena permite obtener una ecuación para $y'=f'(x)$ sin despejar $y$ previamente.
+\end{definicion}
+
+\begin{ejemplo}[una función implícita en la circunferencia]
+En $x^2+y^2=1$, a cada $x\in(-1,1)$ le corresponden dos valores de $y$. En el tramo superior, la condición $y>0$ selecciona uno solo. Así, la función definida implícitamente en ese tramo es $f(x)=\sqrt{1-x^2}$.
+\end{ejemplo}
+
+\begin{ejemplo}[pendiente y recta tangente por derivación implícita]
 Considere el tramo de $x^2+xy+y^2=7$ que pasa por $(1,2)$ y que se describe mediante una función derivable $y=y(x)$. Halle la pendiente y la recta tangente en ese punto.
 \end{ejemplo}
 \ifmostrarSoluciones
 \begin{solucion}
-El punto $(1,2)$ pertenece a la curva porque $1+2+4=7$. Derivamos la ecuación con respecto a $x$. Para $xy$ usamos la regla del producto y para $y^2$, la regla de la cadena. Así obtenemos
+El punto $(1,2)$ pertenece a la curva porque $1+2+4=7$. Como $y$ depende de $x$, la regla de la cadena para $y^2$ y la del producto para $xy$ dan
+\[
+  \frac{d}{dx}(y^2)=2y\,y',
+  \qquad
+  \frac{d}{dx}(xy)=1\cdot y+x\,y'.
+\]
+Al derivar ambos miembros de $x^2+xy+y^2=7$ y agrupar los términos con $y'$, obtenemos
 \[
   2x+y+xy'+2yy'=0
   \quad\Longrightarrow\quad
@@ -78,87 +87,32 @@ Al sustituir $x=1$ e $y=2$ resulta $5y'(1)=-4$. Despejamos $y'(1)=-4/5$, que es 
 \end{solucion}
 \fi
 
-\subsection*{Dos tramos y una tangente vertical}
-
-Para $-1<x<1$, el tramo superior y el inferior de la circunferencia $x^2+y^2=1$ se describen mediante
+\begin{ejercicios}[Tangentes en los dos tramos]
+Halle los dos puntos de la circunferencia $x^2+y^2=1$ con abscisa $x=\tfrac35$. Calcule por derivación implícita la pendiente de la tangente en cada punto. ¿En cuál de ellos asciende la tangente hacia la derecha?
+\end{ejercicios}
+\ifmostrarSoluciones
+\begin{solucion}[para los dos tramos]
+Al sustituir $x=\tfrac35$ resulta $y^2=1-\tfrac9{25}=\tfrac{16}{25}$. Los puntos son $P_+=(\tfrac35,\tfrac45)$ en el tramo superior y $P_-=(\tfrac35,-\tfrac45)$ en el inferior. Al derivar la ecuación de la circunferencia respecto de $x$, obtenemos $2x+2yy'=0$. Como $y\ne0$ en ambos puntos, la pendiente es $y'=-x/y$. Así,
 \[
-  y_+(x)=\sqrt{1-x^2},
+  m_+=-\frac{3/5}{4/5}=-\frac34,
   \qquad
-  y_-(x)=-\sqrt{1-x^2}.
+  m_-=-\frac{3/5}{-4/5}=\frac34.
 \]
-En ambos tramos, al derivar $x^2+y^2=1$ con respecto a $x$ obtenemos $2x+2yy'=0$. Para $y\ne0$, despejamos $y'=-x/y$. En $x=\tfrac35$, sustituimos $y=\tfrac45$ en el tramo superior e $y=-\tfrac45$ en el inferior. Las pendientes son $-\tfrac34$ y $\tfrac34$, respectivamente.
+La tangente desciende hacia la derecha en $P_+$ y asciende en $P_-$.
 
-\Needspace{14\baselineskip}
 \begin{center}
 \begin{tikzpicture}[x=18mm,y=18mm]
   \draw[eje] (-1.2,0)--(1.4,0) node[right] {$x$};
   \draw[eje] (0,-1.18)--(0,1.18) node[above] {$y$};
   \draw[curva,domain=0:180,samples=51] plot ({cos(\x)},{sin(\x)});
   \draw[curvaVerde,domain=180:360,samples=51] plot ({cos(\x)},{sin(\x)});
-  \draw[tangente] (1,-1.02)--(1,1.13) node[above] {$x=1$};
   \draw[Gris,densely dotted] (0.6,-0.8)--(0.6,0.8);
+  \draw[tangente] (0.32,1.01)--(0.88,0.59);
+  \draw[tangente] (0.32,-1.01)--(0.88,-0.59);
   \fill[Azul] (0.6,0.8) circle (1.5pt) node[above right] {$P_+$};
   \fill[Verde] (0.6,-0.8) circle (1.5pt) node[below right] {$P_-$};
-  \fill[Naranja] (1,0) circle (1.5pt);
 \end{tikzpicture}
 \end{center}
-
-En $(1,0)$, la ecuación $2x+2yy'=0$ exigiría $2=0$ si hubiera una pendiente finita $y'$. Cerca de ese punto conviene escribir $x=h(y)=\sqrt{1-y^2}$. Como $h'(0)=0$, el cociente $\Delta x/\Delta y$ de las secantes desde $(1,0)$ tiende a $0$. La recta tangente es $x=1$.
-
-\subsection*{Puntos regulares y puntos singulares}
-
-Un punto es \textbf{regular para la ecuación} si, al sustituir sus coordenadas en la ecuación derivada, el coeficiente de $y'$ o el término independiente de $y'$ es distinto de cero. En $(1,0)$ de la circunferencia, $2x=2$. En $(0,1)$, $2y=2$, de modo que la ecuación derivada da $y'=0$ y la tangente es horizontal. Los dos puntos son regulares.
-
-Un punto de la curva es \textbf{singular para la ecuación} cuando ambos coeficientes se anulan. Al sustituir las coordenadas, la ecuación derivada se reduce a $0=0$. Para hallar las tangentes, examinamos los tramos que llegan al punto y la dirección límite de sus secantes.
-
-\Needspace{17\baselineskip}
-\begin{minipage}{\linewidth}
-\begin{center}
-\begin{tikzpicture}[x=23mm,y=21mm]
-  \draw[eje] (-0.77,0)--(0.82,0) node[right] {$x$};
-  \draw[eje] (0,-0.82)--(0,0.84) node[above] {$y$};
-  \draw[tangente] (-0.68,-0.68)--(0.65,0.65);
-  \draw[tangente] (-0.68,0.68)--(0.65,-0.65);
-  \draw[curva,domain=-0.67:0.61,samples=51] plot (\x,{\x*sqrt(1+\x)});
-  \draw[curvaVerde,domain=-0.67:0.61,samples=51] plot (\x,{-\x*sqrt(1+\x)});
-  \fill[Gris] (0,0) circle (1.5pt);
-  \node at (0,-1.04) {Cruce};
-  \begin{scope}[xshift=48mm]
-    \draw[eje] (-0.45,0)--(0.88,0) node[right] {$x$};
-    \draw[eje] (0,-0.82)--(0,0.84) node[above] {$y$};
-    \draw[tangente] (-0.39,0)--(0.78,0);
-    \draw[curva,domain=0:0.74,samples=51] plot (\x,{\x*sqrt(\x)});
-    \draw[curvaVerde,domain=0:0.74,samples=51] plot (\x,{-\x*sqrt(\x)});
-    \fill[Gris] (0,0) circle (1.5pt);
-    \node at (0.14,-1.04) {Cúspide};
-  \end{scope}
-\end{tikzpicture}
-\end{center}
-{\small Los tramos se muestran en azul y verde, y las tangentes en trazos naranjas.}
-\end{minipage}
-
-\textbf{Cruce.} En $y^2=x^2(1+x)$, al derivar se obtiene $2yy'=2x+3x^2$. En el origen, ambos lados se anulan. Cerca de $0$, podemos seguir los tramos $y=x\sqrt{1+x}$ e $y=-x\sqrt{1+x}$. Para $x\ne0$, las pendientes de sus secantes desde el origen son
-\[
-  \frac{y}{x}=\sqrt{1+x}
-  \quad\text{y}\quad
-  \frac{y}{x}=-\sqrt{1+x}.
-\]
-Al tomar $x\to0$, se obtienen las pendientes $1$ y $-1$. Hay dos rectas tangentes en el origen, $y=x$ e $y=-x$.
-
-\textbf{Cúspide.} En $y^2=x^3$, la ecuación derivada $2yy'=3x^2$ también da $0=0$ en el origen. Los tramos $y=\pm x\sqrt{x}$ existen para $x\ge0$. Sus pendientes de secantes $y/x=\pm\sqrt{x}$ tienden a $0$ cuando $x\to0^+$. Los dos tramos llegan desde la derecha y comparten la tangente horizontal $y=0$.
-
-\begin{ejercicios}[pendientes y tramos de una curva]
-\begin{enumerate}
-  \item Para $x^2+4y^2=4$, halle la pendiente en $(1,\sqrt{3}/2)$ y la tangente en $(2,0)$.
-  \item En $y^2=4x^2$, describa los dos tramos y sus tangentes en el origen.
-\end{enumerate}
-\end{ejercicios}
-\ifmostrarSoluciones
-\begin{solucion}[de derivación implícita]
-\begin{enumerate}
-  \item La ecuación derivada es $2x+8yy'=0$. En el primer punto, $y'=-1/(2\sqrt{3})$. Cerca de $(2,0)$, escribimos $x=2\sqrt{1-y^2}$, cuya derivada respecto de $y$ vale $0$ en $y=0$. La tangente es $x=2$.
-  \item La curva está formada por las rectas $y=2x$ e $y=-2x$. Ambas pasan por el origen y tienen pendientes $2$ y $-2$. La tangente de cada tramo coincide con la propia recta.
-\end{enumerate}
 \end{solucion}
 \fi
 
@@ -251,7 +205,19 @@ Sea $a<b$. Si $f$ es continua en $[a,b]$, derivable en $(a,b)$ y $f(a)=f(b)$, ex
 {\small En el teorema de Rolle, la secante verde une los extremos a la misma altura y la tangente naranja es horizontal en $c$.}
 \end{minipage}
 
-\textbf{Justificación.} Si $f$ es constante, cualquier $c\in(a,b)$ sirve. Si no, el máximo o el mínimo absoluto tiene un valor distinto de $f(a)=f(b)$ y se alcanza en un punto interior $c$. En un máximo interior, los cocientes incrementales son no positivos para incrementos positivos y no negativos para incrementos negativos. Como ambos límites laterales coinciden en $f'(c)$, esa derivada vale $0$. En un mínimo se invierten las desigualdades y se obtiene la misma conclusión.
+\textbf{Demostración.} Sea $k=f(a)=f(b)$. Si $f$ es constante en $[a,b]$, tomamos $c=(a+b)/2$. Entonces $c\in(a,b)$ y $f'(c)=0$.
+
+Supongamos que $f$ no es constante. Por el teorema del máximo y mínimo absolutos, la continuidad de $f$ en $[a,b]$ garantiza que alcanza un máximo $M$ y un mínimo $m$. Como $m<M$ y $m\le k\le M$, se cumple $M>k$ o $m<k$.
+
+Si $M>k$, sea $c$ un punto donde $f(c)=M$. Como $f(a)=f(b)<M$, se tiene $a<c<b$. Para $0<|h|<\min\{c-a,b-c\}$ se cumple $f(c+h)\le f(c)$. Por tanto,
+\[
+  \frac{f(c+h)-f(c)}{h}\ge 0 \quad (h<0),
+  \qquad
+  \frac{f(c+h)-f(c)}{h}\le 0 \quad (h>0).
+\]
+Al tomar los límites cuando $h\to0^-$ y $h\to0^+$, ambos cocientes tienden a $f'(c)$ porque $f$ es derivable en $c$. Así, $f'(c)\ge0$ y $f'(c)\le0$, de donde $f'(c)=0$.
+
+Si $m<k$, aplicamos el caso del máximo a la función $-f$. Su máximo es $-m$ y sus valores en los extremos son $-k<-m$. Existe entonces $c\in(a,b)$ tal que $(-f)'(c)=-f'(c)=0$, lo que prueba el teorema.\hfill$\square$
 
 \begin{ejemplo}[una tangente horizontal]
 Compruebe las hipótesis de Rolle para $f(x)=(x-1)(x-3)$ en $[1,3]$ y halle el punto interior que satisface su conclusión.
@@ -273,11 +239,18 @@ Sea $a<b$. Si $f$ es continua en $[a,b]$ y derivable en $(a,b)$, existe al menos
 
 \textbf{Interpretación geométrica.} La tangente en $(c,f(c))$ es paralela a la secante que une $(a,f(a))$ con $(b,f(b))$. La pendiente instantánea en $c$ coincide con la pendiente media del intervalo.
 
-\textbf{Deducción a partir de Rolle.} Sea $m=(f(b)-f(a))/(b-a)$ y reste a $f$ la recta secante. La diferencia
+\textbf{Demostración.} Como $a<b$, podemos definir $m=\dfrac{f(b)-f(a)}{b-a}$. Sea $h$ la diferencia entre $f$ y la función afín que describe la recta secante,
 \[
-  h(x)=f(x)-\bigl[f(a)+m(x-a)\bigr]
+  h(x)=f(x)-\bigl[f(a)+m(x-a)\bigr],\qquad x\in[a,b].
 \]
-es continua en $[a,b]$, derivable en $(a,b)$ y cumple $h(a)=h(b)=0$. Por Rolle, $h'(c)=0$ para algún $c\in(a,b)$. Como $h'(c)=f'(c)-m$, se sigue que $f'(c)=m$.
+La función afín es continua y derivable, así que $h$ es continua en $[a,b]$ y derivable en $(a,b)$ por las hipótesis sobre $f$. Además, $h(a)=f(a)-f(a)=0$ y
+\[
+  h(b)=f(b)-f(a)-m(b-a)=0.
+\]
+Por el teorema de Rolle, existe $c\in(a,b)$ tal que $h'(c)=0$. Como $h'(x)=f'(x)-m$ para todo $x\in(a,b)$, se obtiene
+\[
+  f'(c)=m=\frac{f(b)-f(a)}{b-a}. \tag*{$\square$}
+\]
 
 \Needspace{15\baselineskip}
 \begin{minipage}{\linewidth}
@@ -304,17 +277,27 @@ Aplique el teorema del valor medio a $f(x)=x^3$ en $[0,2]$ y halle $c$.
 \end{ejemplo}
 \ifmostrarSoluciones
 \begin{solucion}
-El polinomio satisface las hipótesis. La secante tiene pendiente $(8-0)/(2-0)=4$. La igualdad $f'(c)=3c^2=4$ da $c=2/\sqrt{3}$, que pertenece a $(0,2)$.
+Como el polinomio es continuo en $[0,2]$ y derivable en $(0,2)$, el teorema del valor medio garantiza que existe al menos un $c\in(0,2)$ donde $f'(c)$ coincide con la pendiente de la secante. Para encontrar ese valor, calculamos la pendiente $(8-0)/(2-0)=4$ y resolvemos $f'(c)=3c^2=4$. La única solución en $(0,2)$ es $c=2/\sqrt{3}$.
 \end{solucion}
 \fi
 
 \subsection*{Qué ocurre cuando falta una hipótesis}
 
-\begin{itemize}
-  \item \textbf{Continuidad en el intervalo cerrado.} En $[0,1]$, sea $f(x)=x$ para $x<1$ y $f(1)=0$. La función es discontinua en $1$. Su pendiente media es $0$ y $f'=1$ en todo $(0,1)$.
-  \item \textbf{Derivabilidad en el intervalo abierto.} $f(x)=|x|$ es continua en $[-1,1]$ y tiene pendiente media $0$. En $0$ hay una esquina. En los demás puntos interiores, $f'$ vale $-1$ o $1$.
-  \item \textbf{Igualdad de valores en los extremos para Rolle.} Para $f(x)=x$ en $[0,1]$, tenemos $f(0)\ne f(1)$ y $f'=1$. Se cumple la conclusión del valor medio con pendiente $1$. Rolle requeriría que los extremos tuvieran la misma altura.
-\end{itemize}
+\textbf{Falta de continuidad en un extremo.} En $[0,1]$, definimos $f(x)=x$ para $0\le x<1$ y $f(1)=0$. En $(0,1)$ la función es derivable y $f'(x)=1$. La continuidad falla en $1$ porque $\lim_{x\to 1^-}f(x)=1$, mientras que $f(1)=0$. Como $f(0)=f(1)=0$, la pendiente de la secante es
+\[
+  \frac{f(1)-f(0)}{1-0}=0.
+\]
+La conclusión de ambos teoremas exigiría un $c\in(0,1)$ con $f'(c)=0$. Tal punto no existe, pues todas las tangentes interiores tienen pendiente $1$.
+
+\textbf{Falta de derivabilidad en un punto interior.} La función $f(x)=|x|$ es continua en $[-1,1]$ y satisface $f(-1)=f(1)=1$. La pendiente de la secante es entonces $(1-1)/(1-(-1))=0$. Para $x<0$ se tiene $f(x)=-x$ y $f'(x)=-1$. Para $x>0$ se tiene $f(x)=x$ y $f'(x)=1$. En $0$, el cociente incremental es
+\[
+  \frac{f(0+h)-f(0)}{h}=\frac{|h|}{h}
+  =\begin{cases}
+    -1 & \text{si } h<0,\\
+    1 & \text{si } h>0.
+  \end{cases}
+\]
+Los límites laterales son distintos, así que $f'(0)$ no existe. En los demás puntos interiores la pendiente vale $-1$ o $1$. Por tanto, tampoco hay un $c\in(-1,1)$ con pendiente igual a la de la secante, y fallan las conclusiones de ambos teoremas.
 
 \subsection*{Consecuencias}
 
@@ -326,38 +309,34 @@ Sea $f$ derivable en un intervalo abierto $I$.
 \end{itemize}
 \end{proposicion}
 
-Para $u<v$ en $I$, el teorema del valor medio aplicado en $[u,v]$ da $f(v)-f(u)=f'(c)(v-u)$ para algún $c\in(u,v)$. Como $v-u>0$, el signo de la diferencia es el signo de $f'(c)$. En particular, si $f'\ge0$ en $I$, obtenemos $f(u)\le f(v)$.
+\textbf{Demostración.} Sean $u,v\in I$ con $u<v$. Como $I$ es un intervalo, $[u,v]\subset I$. La derivabilidad de $f$ en $I$ implica que $f$ es continua en $[u,v]$ y derivable en $(u,v)$. Por el teorema del valor medio, existe $c\in(u,v)$ tal que
+\[
+  f(v)-f(u)=f'(c)(v-u).
+\]
+Como $v-u>0$, la diferencia tiene el mismo signo que $f'(c)$.
+\begin{itemize}
+  \item Si $f'=0$ en $I$, entonces $f(u)=f(v)$ para todo $u<v$ en $I$. Por tanto, $f$ es constante en $I$.
+  \item Si $f'>0$ en $I$, entonces $f(u)<f(v)$ para todo $u<v$ en $I$. Por definición, $f$ es estrictamente creciente.
+  \item Si $f'<0$ en $I$, entonces $f(u)>f(v)$ para todo $u<v$ en $I$. Por definición, $f$ es estrictamente decreciente.\hfill$\square$
+\end{itemize}
 
-Esto permite retomar $f(x)=x^3+x$ de la semana 10. Ahora, como $f'(x)=3x^2+1>0$ en todo $\mathbb R$, se obtiene que $f$ es estrictamente creciente en todo $\mathbb R$. Si $u<v$, entonces $f(u)<f(v)$, así que $f$ es inyectiva en todo su dominio.
+La misma igualdad muestra que, si $f'\ge0$ en $I$, entonces $f(u)\le f(v)$ para todo $u<v$ en $I$.
 
-\textbf{Unicidad de un cero.} Si $f$ es derivable en $I$ y $f'$ nunca vale $0$ allí, $f$ tiene a lo sumo un cero en $I$. Dos ceros $u<v$ permitirían aplicar Rolle en $[u,v]$ y producirían un punto interior donde $f'=0$.
+\begin{ejercicios}[inyectividad a partir de la derivada]
+Demuestre que la función $f\colon\mathbb R\to\mathbb R$ dada por $f(x)=x^3+x$ es inyectiva. Use la Proposición~1.
+\end{ejercicios}
+\ifmostrarSoluciones
+\begin{solucion}[del ejercicio de inyectividad]
+Como $f'(x)=3x^2+1>0$ para todo $x\in\mathbb R$, la Proposición~1 implica que $f$ es estrictamente creciente en $\mathbb R$. Dados dos números distintos, podemos ordenarlos como $u<v$. Entonces $f(u)<f(v)$, de modo que valores distintos del dominio tienen imágenes distintas. Por tanto, $f$ es inyectiva.
+\end{solucion}
+\fi
 
-\subsection*{Recordatorio del teorema del valor intermedio}
+\textbf{Unicidad de un cero.} Sea $f$ derivable en un intervalo abierto $I$ y supongamos que $f'(x)\ne0$ para todo $x\in I$. Entonces la ecuación $f(x)=0$ tiene a lo sumo una solución en $I$.
 
-Si $f$ es continua en $[a,b]$ y $L$ está estrictamente entre $f(a)$ y $f(b)$, existe al menos un $c\in(a,b)$ con $f(c)=L$. En el dibujo, la recta horizontal $y=L$ corta la gráfica en $(c,L)$. Bolzano corresponde al caso $L=0$ cuando los valores de los extremos tienen signos opuestos.
+Supongamos que hubiera dos ceros $u<v$ en $I$. Como $[u,v]\subset I$, la derivabilidad de $f$ en $I$ garantiza que $f$ es continua en $[u,v]$ y derivable en $(u,v)$. Además, $f(u)=f(v)=0$. Por el teorema de Rolle, existiría $c\in(u,v)$ con $f'(c)=0$. Esto contradice la hipótesis, pues $c$ pertenece a $I$.
 
-\Needspace{13\baselineskip}
-\begin{minipage}{\linewidth}
-\begin{center}
-\begin{tikzpicture}[x=23mm,y=13mm]
-  \draw[eje] (-0.65,0)--(2.95,0) node[right] {$x$};
-  \draw[eje] (-0.25,-0.12)--(-0.25,2.64) node[above] {$y$};
-  \draw[Gris,dotted] (0,0)--(0,0.4) (1,0)--(1,1) (2.5,0)--(2.5,2.275);
-  \draw[Gris,dotted] (-0.25,0.4)--(0,0.4) (-0.25,2.275)--(2.5,2.275);
-  \draw[Verde,thick,dashed] (-0.25,1)--(2.5,1) node[right] {$y=L$};
-  \draw[curva,domain=0:2.5,samples=41] plot (\x,{0.4+0.5*\x+0.1*\x*\x});
-  \fill[Azul] (0,0.4) circle (1.5pt);
-  \fill[Azul] (1,1) circle (1.5pt) node[above left] {$(c,L)$};
-  \fill[Azul] (2.5,2.275) circle (1.5pt);
-  \node[left] at (-0.25,0.4) {$f(a)$};
-  \node[left] at (-0.25,2.275) {$f(b)$};
-  \node[below] at (0,0) {$a$};
-  \node[below] at (1,0) {$c$};
-  \node[below] at (2.5,0) {$b$};
-\end{tikzpicture}
-\end{center}
-{\small El valor intermedio $L$ es una altura de la gráfica.}
-\end{minipage}
+Así, $f$ puede tener un cero o ninguno en $I$. Para concluir que tiene exactamente uno, también hay que demostrar su existencia. Por ejemplo, si $f$ toma valores de signos opuestos en dos puntos de $I$, el teorema de Bolzano garantiza que hay un cero entre ellos.
+
 
 \ifmostrarSoluciones
 \Needspace{17\baselineskip}
@@ -376,5 +355,57 @@ Si $f$ es continua en $[a,b]$ y $L$ está estrictamente entre $f(a)$ y $f(b)$, e
 \end{enumerate}
 \end{solucion}
 \fi
+
+\begin{ejercicios}[problemas de profundización]
+\begin{enumerate}
+  \item Suponga que la ecuación $e^y+xy=2$ define una función dos veces derivable $y=y(x)$ cerca de $(0,\ln 2)$. Halle la recta tangente en ese punto y calcule $y''(0)$.
+
+  \textit{Indicación.} Derive dos veces la ecuación original y sustituya las coordenadas al final de cada derivación.
+
+  \item En el tramo de $x^3+y^3=9$ que pasa por $(1,2)$, calcule $y'(1)$, $y''(1)$ y $y'''(1)$.
+
+  \textit{Indicación.} Mantenga la primera ecuación derivada en la forma $x^2+y^2y'=0$ y derive dos veces más con la regla del producto.
+
+  \item Para $f(x)=x^2\ln x$, obtenga y demuestre una fórmula para $f^{(n)}(x)$ válida para todo entero $n\ge3$ y todo $x>0$.
+
+  \textit{Indicación.} Tome $f'''(x)$ como caso inicial y use inducción sobre $n$.
+
+  \item Sea $f$ dos veces derivable en un intervalo abierto que contiene $[a,b]$. Si $a<b$, $f(a)=f(b)$ y $f'(a)=f'(b)=0$, demuestre que $f''$ se anula en al menos dos puntos distintos de $(a,b)$.
+
+  \textit{Indicación.} Use Rolle para hallar un tercer cero de $f'$ y aplique el teorema a $f'$ entre ceros consecutivos.
+
+  \item Demuestre que, para todo $k\in\mathbb R$, la ecuación $x^5+x^3-x=k$ tiene a lo sumo tres soluciones reales distintas. Muestre que para $k=0$ se alcanza esa cantidad.
+
+  \textit{Indicación.} Si hubiera cuatro soluciones, aplique Rolle tres veces. Para $k=0$, examine los signos del polinomio en $1/2$ y $1$ y use que es impar.
+
+  \item Demuestre que, para todo $x>0$,
+  \[
+    x-\frac{x^2}{2}<\ln(1+x)<x.
+  \]
+  \textit{Indicación.} Estudie el signo de la derivada de cada diferencia en $(0,\infty)$ y compare su valor con el que toma en $0$.
+
+  \item Pruebe que para $x>0$ se cumple
+  \[
+    0<1+\frac{x}{2}-\sqrt{1+x}<\frac{x^2}{8}.
+  \]
+  \textit{Indicación.} Llame $g(x)$ a la diferencia del centro y compare $g''$ con $1/4$. Use $g(0)=g'(0)=0$ y el teorema del valor medio en dos pasos.
+
+  \item Demuestre que $\cos x=x$ tiene una única solución $r\in[0,1]$ y que, para todo $x\in[0,1]$,
+  \[
+    |x-r|\le \frac{|x-\cos x|}{1-\sin 1}.
+  \]
+  \textit{Indicación.} Combine Bolzano con el teorema del valor medio. En el intervalo dado, la derivada del coseno tiene valor absoluto a lo sumo $\sin 1$.
+
+  \item Demuestre que la ecuación $\ln x=1/x$ tiene exactamente una solución en $(0,\infty)$ y que se encuentra entre $\sqrt e$ y $e$.
+
+  \textit{Indicación.} Estudie la derivada de $\ln x-1/x$ y evalúe esta diferencia en los extremos del intervalo indicado.
+
+  \item Sean $a<b$ y $f,g$ continuas en $[a,b]$ y derivables en $(a,b)$, con $g'(x)\ne0$ para todo $x\in(a,b)$. Demuestre que existe $c\in(a,b)$ tal que
+  \[
+    \frac{f'(c)}{g'(c)}=\frac{f(b)-f(a)}{g(b)-g(a)}.
+  \]
+  \textit{Indicación.} Justifique que $g(a)\ne g(b)$ y busque un valor de $\lambda$ para que $f-\lambda g$ tenga valores iguales en los extremos.
+\end{enumerate}
+\end{ejercicios}
 
 \end{document}

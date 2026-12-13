@@ -1,4 +1,4 @@
-% Continuación de Semana 10 Clase 02 (2026-B).
+﻿% Continuación de Semana 10 Clase 02 (2026-B).
 % Referencia: Apuntes 2025-A, segundo bimestre, semanas 11 y 12.
 \documentclass[compacto,10pt]{pubciencias-notas}
 \usepackage{comandosEPN}
@@ -27,6 +27,19 @@ En la clase anterior, Gram-Schmidt descompuso un vector en dos componentes
 ortogonales. Extendemos esa idea a un subespacio $W$ de un espacio vectorial
 real $V$ de dimensión finita con producto interno.
 
+\paragraph{Problema de partida.} Un carro se mueve sobre un riel recto que pasa
+por el origen en dirección $u=(2,1)$. Un sensor registra el desplazamiento
+$v=(3,4)$. ¿Qué parte del desplazamiento sigue el riel y qué parte es lateral?
+Dibuje la recta $W=\spn\{u\}$ y trace desde $v$ una perpendicular hasta ella.
+Llame $p$ al pie de la perpendicular. Para encontrarlo se traducen las dos
+condiciones del dibujo a ecuaciones:
+\[
+    p\in W\ \Longrightarrow\ p=(2t,t),\qquad
+    v-p\perp u\ \Longrightarrow\ 2(3-2t)+(4-t)=0.
+\]
+De aquí $t=2$, $p=(4,2)$ y $v-p=(-1,2)$. La lectura se descompone en
+$(3,4)=(4,2)+(-1,2)$. ¿Cómo encontraríamos el pie si el movimiento estuviera
+restringido a un plano en vez de una recta?
 \begin{defi}[Complemento ortogonal]
     El \textbf{complemento ortogonal} de $W$ en $V$ es
     \[
@@ -43,8 +56,8 @@ Además, $W\cap W^\perp=\{0\}$, pues $\langle z,z\rangle=0$ implica $z=0$.
     Sea $\{u_1,\ldots,u_k\}$ una base ortogonal de $W$. La
     \textbf{proyección ortogonal} de $v\in V$ sobre $W$ se calcula mediante
     \[
-        \proy_W(v)=\sum_{i=1}^{k}
-            \frac{\langle v,u_i\rangle}{\langle u_i,u_i\rangle}u_i.
+        \proy_W(v)=
+            \frac{\langle v,u_1\rangle}{\langle u_1,u_1\rangle}u_1+\cdots+\frac{\langle v,u_k\rangle}{\langle u_k,u_k\rangle}u_k.
     \]
     Si la base es ortonormal, cada denominador es $1$.
     Para $W=\{0\}$, se tiene $\proy_W(v)=0$.
@@ -72,6 +85,16 @@ Además, $W\cap W^\perp=\{0\}$, pues $\langle z,z\rangle=0$ implica $z=0$.
 \Needspace{11\baselineskip}
 \subsection{Distancia de un vector a un subespacio}
 
+\paragraph{¿Qué corrección del sensor es la más pequeña?}
+Para ajustar la lectura al riel podemos reemplazar $v$ por cualquier
+$w=(2t,t)$. El segmento de $v$ a $w$ es la hipotenusa de un triángulo
+rectángulo cuando $w\ne p$. Sus catetos miden $\|v-p\|=\sqrt5$ y
+$\|p-w\|=\sqrt5\,|2-t|$. Por tanto,
+\[
+   \|v-w\|^2=5+5(2-t)^2.
+\]
+El menor error es $\sqrt5$ y se alcanza únicamente en $p=(4,2)$.
+El mismo argumento funciona en cualquier espacio con producto interno.
 \begin{teo}[Distancia mínima]
     Sea $v\in V$ y sea $p=\proy_W(v)$. Para todo $w\in W$,
     \[
@@ -120,11 +143,37 @@ Además, $W\cap W^\perp=\{0\}$, pues $\langle z,z\rangle=0$ implica $z=0$.
     $d(v,W)=\|n\|=\sqrt{3}$.
 \end{ejem}
 
+\begin{ejem}[Dos mediciones de una misma distancia]
+    Dos estaciones miden su separación en sentidos opuestos. Una registra
+    $6$ km y la otra $4$ km. La tabla de mediciones es
+    $A=\left(\begin{smallmatrix}0&6\\4&0\end{smallmatrix}\right)$.
+    ¿Qué tabla con una misma distancia en ambos sentidos requiere la menor
+    corrección total cuadrática?
+
+    Las tablas admisibles forman la recta $W=\spn\{U\}$ en el espacio de
+    matrices, con $U=\left(\begin{smallmatrix}0&1\\1&0\end{smallmatrix}\right)$.
+    Usamos el producto de Frobenius: $\langle A,B\rangle_F$ se obtiene
+    multiplicando las entradas correspondientes y sumando los productos.
+    Escribimos la tabla buscada como $P=tU$. El residuo debe ser ortogonal
+    a $U$, de modo que
+    \[
+       0=\langle A-tU,U\rangle_F=(6-t)+(4-t)
+       \quad\Longrightarrow\quad t=5.
+    \]
+    Así, $P=\left(\begin{smallmatrix}0&5\\5&0\end{smallmatrix}\right)$
+    asigna $5$ km a ambos recorridos. Para cualquier otra estimación $s$,
+    \[
+       \|A-sU\|_F^2=(6-s)^2+(4-s)^2=2+2(s-5)^2.
+    \]
+    El mínimo del error cuadrático es $2$ km$^2$ y la distancia de $A$
+    al subespacio es $\sqrt{2}$ km. Promediar las dos lecturas es, en este
+    caso, proyectar la tabla sobre la recta de tablas admisibles.
+\end{ejem}
 \Needspace{6\baselineskip}
 \subsection*{Ejercicios}
 
 \begin{ejer}[Una recta en el plano]
-    Con el producto usual de $\R^2$, sea $W=\spn\{(2,1)\}$ y $v=(3,4)$.
+    Con el producto usual de $\R^2$, sea $W=\spn\{(2,1)\}$ y $v=(1,3)$.
     Halle una base de $W^\perp$, calcule $\proy_W(v)$ y $v-\proy_W(v)$,
     y determine $d(v,W)$.
 \end{ejer}
@@ -136,4 +185,6 @@ Además, $W\cap W^\perp=\{0\}$, pues $\langle z,z\rangle=0$ implica $z=0$.
     generadores. Halle $d(v,W)$.
 \end{ejer}
 
+\paragraph{Hacia la clase 2.} Fijado el riel $W$, a cada lectura $v$ le corresponde una lectura corregida $P(v)=\proy_W(v)$. Si sumamos dos lecturas, ¿se suman sus proyecciones? ¿Qué ocurre al multiplicar una lectura por un escalar? Estas dos preguntas introducen la linealidad.
 \end{document}
+

@@ -1,0 +1,265 @@
+% !TeX program = pdflatex
+\documentclass[11pt,a4paper]{article}
+\input{semana_03/estilo_apuntes.sty}
+\geometry{a4paper,left=19mm,right=19mm,top=22mm,bottom=17mm,headheight=36pt}
+\colorlet{Azul}{black}
+\colorlet{Gris}{black}
+\encabezadoprueba{Prueba 3}{Ejercicios propuestos}
+\AtBeginDocument{\thispagestyle{fancy}}
+
+\begin{document}
+\begin{center}
+  {\large\bfseries Ejercicios propuestos para prueba 3}
+\end{center}
+
+\begin{enumerate}[leftmargin=8mm,itemsep=4pt,parsep=2pt]
+  % semana_07/semana07.tex
+  \item \begin{samepage}
+  Calcule $\displaystyle\lim_{x\to0}\frac{\sin(3x)}{\sin(5x)}$ y $\displaystyle\lim_{x\to0}\frac{\tan(2x)}x$.
+  \end{samepage}
+
+  \item \begin{samepage}
+  Calcule $\displaystyle\lim_{x\to\pi}\frac{\sin(x-\pi)}{x-\pi}$ e indique la nueva variable.
+  \end{samepage}
+
+  \item \begin{samepage}
+  Calcule $\displaystyle\lim_{x\to0}\frac{1-\cos(3x)}{x^2}$.
+  \end{samepage}
+
+  \item \begin{samepage}
+  Determine $c$ para que $F(x)=(e^{2x}-1)/x$ para $x\neq0$, con $F(0)=c$, sea continua en $0$.
+  \end{samepage}
+
+  \item \begin{samepage}
+  Calcule $\displaystyle\lim_{x\to0}\frac{\ln(1-2x)}x$ e indique la restricción del logaritmo.
+  \end{samepage}
+
+  \item \begin{samepage}
+  Determine el dominio y los intervalos de continuidad de $\ln(\cos x)$.
+  \end{samepage}
+
+  \item \begin{samepage}
+  Calcule $\displaystyle\lim_{x\to+\infty}\frac{\ln x}{x^{1/3}}$ y $\displaystyle\lim_{x\to+\infty}\frac{x^4}{e^{2x}}$.
+  \end{samepage}
+
+  \item \begin{samepage}
+  Calcule $\displaystyle\lim_{x\to0^+}\ln x$ y $\displaystyle\lim_{x\to+\infty}(1/2)^x$. Indique las asíntotas que justifican.
+  \end{samepage}
+
+  % semana_08/ejercicios_repaso_bimestral.tex
+  \item \begin{samepage}
+  \textbf{Continuidad y clasificación de discontinuidades.} Para $a,b\in\mathbb{R}$, se define $G_{a,b}\colon\mathbb{R}\to\mathbb{R}$ por
+  \[
+    G_{a,b}(x)=\begin{cases}
+      \dfrac{|x-1|}{x-1},&x<1,\\[2mm]
+      a,&x=1,\\
+      bx^2-3,&x>1.
+    \end{cases}
+  \]
+  Determine $a,b$ para que la función sea continua en $1$. Después clasifique la discontinuidad en ese punto para los casos $(a,b)=(0,2)$ y $(a,b)=(-1,1)$, e indique si basta cambiar el valor en $1$ para obtener continuidad.
+  \end{samepage}
+
+  \item \begin{samepage}
+  \textbf{Límites y asíntotas.} Considere
+  \[
+    R(x)=\frac{2x^2+x-1}{x^2-1},\qquad
+    D_R=\mathbb{R}\setminus\{-1,1\}.
+  \]
+  Calcule el límite en $-1$, los límites laterales en $1$ y los límites cuando $x\to\pm\infty$. Determine todas las asíntotas verticales y horizontales. Explique por qué no todos los puntos excluidos del dominio producen una asíntota vertical.
+  \end{samepage}
+
+  \item \begin{samepage}
+  \textbf{Encaje y valor en el punto.} Una función $F$ está definida cerca de $1$, satisface $F(1)=0$ y, para $x\neq1$ suficientemente cercano a $1$,
+  \[
+    |F(x)-3|\leq\frac{|x-1|}{1+(x-1)^2}.
+  \]
+  Determine $\lim_{x\to1}F(x)$, estudie la continuidad en $1$ e indique si se puede obtener una función continua allí cambiando solamente $F(1)$. Explique si los datos permiten asegurar que $F$ sea positiva en un entorno de $1$ que incluya al propio punto.
+  \end{samepage}
+
+  \item \begin{samepage}
+  \textbf{Identidades trigonométricas y continuidad.} Para $k\in\mathbb{R}$ se define, en $(-\pi,\pi)$,
+  \[
+    H_k(x)=\begin{cases}
+      \dfrac{\sin^2(3x)}{1-\cos(2x)},&x\neq0,\\[2mm]
+      k,&x=0.
+    \end{cases}
+  \]
+  Determine $k$ para que $H_k$ sea continua en $0$. Justifique también que la expresión está definida para todos los puntos indicados y que, con el valor encontrado, la función es continua en todo $(-\pi,\pi)$.
+  \end{samepage}
+
+  \item \begin{samepage}
+  \textbf{Bolzano y una ecuación trigonométrica.} Justifique que la ecuación
+  \[
+    2\sin x=x
+  \]
+  tiene al menos tres soluciones distintas en $[-\pi,\pi]$, sin calcularlas ni aproximarlas. Identifique una solución inmediata y localice las otras dos en intervalos que no contengan a la primera. Puede utilizar que $\pi<4$ y la simetría del seno.
+  \end{samepage}
+
+  \item \begin{samepage}
+  \textbf{Extremos mediante una identidad algebraica.} Considere
+  \[
+    A(x)=x\sqrt{16-x^2},\qquad x\in[0,4].
+  \]
+  Justifique que $A$ alcanza máximo y mínimo absolutos en el intervalo dado. Determine sus valores y todos los puntos donde se alcanzan, utilizando
+  \[
+    A(x)^2=64-(x^2-8)^2.
+  \]
+  Explique por qué en este intervalo se pueden comparar los valores de $A$ a partir de sus cuadrados.
+  \end{samepage}
+
+  % semana_09/semana09.tex
+  \item \begin{samepage}
+  Calcule por definición $f'(a)$ para $f(x)=3x^2-1$. Determine la tangente en $a=-1$.
+  \end{samepage}
+
+  \item \begin{samepage}
+  Una posición es $s(t)=2t^2+t$ metros. Calcule la velocidad promedio entre $1$ y $2$ segundos y la instantánea en $1$ segundo. Indique unidades.
+  \end{samepage}
+
+  \item \begin{samepage}
+  Analice en $0$ la continuidad y las derivadas laterales de $F(x)=x^2$ si $x\leq0$, y $F(x)=2x$ si $x>0$. ¿Hay una esquina?
+  \end{samepage}
+
+  \item \begin{samepage}
+  Clasifique el comportamiento en $0$ de $|x|$, $-|x|^{2/3}$ y $\sqrt[3]x$. Justifique con los cocientes incrementales.
+  \end{samepage}
+
+  \item \begin{samepage}
+  Derive $p(x)=2x^5-3x+4$ y $q(x)=4/x+\sqrt{x}$, indicando dónde valen las fórmulas.
+  \end{samepage}
+
+  \item \begin{samepage}
+  Derive $r(x)=(x^2-1)(x^2+2)$ mediante el producto y compruebe expandiendo.
+  \end{samepage}
+
+  \item \begin{samepage}
+  Derive $w(x)=(x+2)/(x^2+1)$. ¿Hay puntos reales excluidos por el denominador?
+  \end{samepage}
+
+  \item \begin{samepage}
+  Un estudiante afirma que de $f'(a)=0$ se deduce $f(a)=0$. Decida si es correcto y justifique con un ejemplo.
+  \end{samepage}
+
+  % semana_10/semana10.tex
+  \item \begin{samepage}
+  Exprese $P(x)=[1+(2x-3)^4]^5$ como composición de tres funciones y derive.
+  \end{samepage}
+
+  \item \begin{samepage}
+  Halle el dominio de $R(x)=\sqrt{1-2x}$, derive en su interior y analice la derivada lateral en $x=1/2$.
+  \end{samepage}
+
+  \item \begin{samepage}
+  Para $p(x)=x+x^5$, verifique las hipótesis del teorema en $a=-1$ y calcule la derivada de la inversa local en $p(-1)$.
+  \end{samepage}
+
+  \item \begin{samepage}
+  Sea $q_-$ la restricción de $q(x)=x^2$ a $(-\infty,0)$. Determine $(q_-^{-1})'(4)$ y compare con la rama positiva.
+  \end{samepage}
+
+  \item \begin{samepage}
+  Derive $A(x)=\tan(2x)$ y $B(x)=3^{x^2}$. Indique dónde valen las fórmulas.
+  \end{samepage}
+
+  \item \begin{samepage}
+  Halle el dominio y la derivada de $C(x)=\log_2(x^2-1)$.
+  \end{samepage}
+
+  \item \begin{samepage}
+  Derive $y=(1+x^2)^x$ mediante logaritmos.
+  \end{samepage}
+
+  \item \begin{samepage}
+  Use $\ln|y|$ para derivar $y=(x-1)^3/(x+2)^2$ cuando $x\ne -2,1$. Halle $y'(1)$ a partir de la función original.
+  \end{samepage}
+
+  % semana_11/semana11.tex
+  \item \begin{samepage}
+  Halle los dos puntos de la circunferencia $x^2+y^2=1$ con abscisa $x=\tfrac35$. Calcule por derivación implícita la pendiente de la tangente en cada punto. ¿En cuál de ellos asciende la tangente hacia la derecha?
+  \end{samepage}
+
+  \item \begin{samepage}
+  Calcule $f'$, $f''$ y $f'''$ para $f(x)=x^2\ln x$. Indique el dominio en cada paso.
+  \end{samepage}
+
+  \item \begin{samepage}
+  Demuestre que la función $f\colon\mathbb R\to\mathbb R$ dada por $f(x)=x^3+x$ es inyectiva. Use la Proposición~1.
+  \end{samepage}
+
+  \item \begin{samepage}
+  Aplique el teorema del valor medio a $f(x)=\sqrt{x}$ en $[0,4]$. Indique en qué intervalo se exige derivabilidad y halle $c$.
+  \end{samepage}
+
+  \item \begin{samepage}
+  Justifique que $f(x)=x+\ln x$ tiene exactamente un cero en $(0,\infty)$. Use Bolzano para la existencia y Rolle para la unicidad.
+  \end{samepage}
+
+  \item \begin{samepage}
+  Suponga que la ecuación $e^y+xy=2$ define una función dos veces derivable $y=y(x)$ cerca de $(0,\ln 2)$. Halle la recta tangente en ese punto y calcule $y''(0)$.
+
+  \textit{Indicación.} Derive dos veces la ecuación original y sustituya las coordenadas al final de cada derivación.
+  \end{samepage}
+
+  \item \begin{samepage}
+  En el tramo de $x^3+y^3=9$ que pasa por $(1,2)$, calcule $y'(1)$, $y''(1)$ y $y'''(1)$.
+
+  \textit{Indicación.} Mantenga la primera ecuación derivada en la forma $x^2+y^2y'=0$ y derive dos veces más con la regla del producto.
+  \end{samepage}
+
+  \item \begin{samepage}
+  Para $f(x)=x^2\ln x$, obtenga y demuestre una fórmula para $f^{(n)}(x)$ válida para todo entero $n\ge3$ y todo $x>0$.
+
+  \textit{Indicación.} Tome $f'''(x)$ como caso inicial y use inducción sobre $n$.
+  \end{samepage}
+
+  \item \begin{samepage}
+  Sea $f$ dos veces derivable en un intervalo abierto que contiene $[a,b]$. Si $a<b$, $f(a)=f(b)$ y $f'(a)=f'(b)=0$, demuestre que $f''$ se anula en al menos dos puntos distintos de $(a,b)$.
+
+  \textit{Indicación.} Use Rolle para hallar un tercer cero de $f'$ y aplique el teorema a $f'$ entre ceros consecutivos.
+  \end{samepage}
+
+  \item \begin{samepage}
+  Demuestre que, para todo $k\in\mathbb R$, la ecuación $x^5+x^3-x=k$ tiene a lo sumo tres soluciones reales distintas. Muestre que para $k=0$ se alcanza esa cantidad.
+
+  \textit{Indicación.} Si hubiera cuatro soluciones, aplique Rolle tres veces. Para $k=0$, examine los signos del polinomio en $1/2$ y $1$ y use que es impar.
+  \end{samepage}
+
+  \item \begin{samepage}
+  Demuestre que, para todo $x>0$,
+  \[
+    x-\frac{x^2}{2}<\ln(1+x)<x.
+  \]
+  \textit{Indicación.} Estudie el signo de la derivada de cada diferencia en $(0,\infty)$ y compare su valor con el que toma en $0$.
+  \end{samepage}
+
+  \item \begin{samepage}
+  Pruebe que para $x>0$ se cumple
+  \[
+    0<1+\frac{x}{2}-\sqrt{1+x}<\frac{x^2}{8}.
+  \]
+  \textit{Indicación.} Llame $g(x)$ a la diferencia del centro y compare $g''$ con $1/4$. Use $g(0)=g'(0)=0$ y el teorema del valor medio en dos pasos.
+  \end{samepage}
+
+  \item \begin{samepage}
+  Demuestre que $\cos x=x$ tiene una única solución $r\in[0,1]$ y que, para todo $x\in[0,1]$,
+  \[
+    |x-r|\le \frac{|x-\cos x|}{1-\sin 1}.
+  \]
+  \textit{Indicación.} Combine Bolzano con el teorema del valor medio. En el intervalo dado, la derivada del coseno tiene valor absoluto a lo sumo $\sin 1$.
+  \end{samepage}
+
+  \item \begin{samepage}
+  Demuestre que la ecuación $\ln x=1/x$ tiene exactamente una solución en $(0,\infty)$ y que se encuentra entre $\sqrt e$ y $e$.
+
+  \textit{Indicación.} Estudie la derivada de $\ln x-1/x$ y evalúe esta diferencia en los extremos del intervalo indicado.
+  \end{samepage}
+
+  \item \begin{samepage}
+  Sean $a<b$ y $f,g$ continuas en $[a,b]$ y derivables en $(a,b)$, con $g'(x)\ne0$ para todo $x\in(a,b)$. Demuestre que existe $c\in(a,b)$ tal que
+  \[
+    \frac{f'(c)}{g'(c)}=\frac{f(b)-f(a)}{g(b)-g(a)}.
+  \]
+  \textit{Indicación.} Justifique que $g(a)\ne g(b)$ y busque un valor de $\lambda$ para que $f-\lambda g$ tenga valores iguales en los extremos.
+  \end{samepage}
+\end{enumerate}
+\end{document}

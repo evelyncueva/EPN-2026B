@@ -1,0 +1,137 @@
+% !TeX program = pdflatex
+\documentclass[10pt,a5paper]{article}
+\newif\ifmostrarSoluciones
+\mostrarSolucionestrue
+\usepackage{estilo_apuntes}
+
+\encabezado{Semanas 9 a 11}{Práctica integradora}
+
+\begin{document}
+\begin{center}
+  {\color{Azul}\large\bfseries Ejercicio de derivación}
+\end{center}
+
+\begingroup
+\renewcommand{\titulonumerado}[3]{Ejercicio~#2}
+\begin{ejercicios}
+La posición de una partícula está dada por
+\[
+  s(t)=
+  \begin{cases}
+    kt+t^2 & \text{si } t<0,\\
+    e^{-t}\sin t & \text{si } t\ge 0.
+  \end{cases}
+\]
+\begin{enumerate}[label=\alph*),itemsep=2pt]
+  \item Use el cociente incremental para determinar $k$ de modo que exista $s'(0)$ y halle su valor.
+  \item Calcule la velocidad y la aceleración en $t=\pi/2$. Escriba la ecuación de la tangente a la gráfica de $s$ en ese instante.
+\end{enumerate}
+\end{ejercicios}
+
+\begin{ejercicios}
+Sea $F(x)=(1+x)^{1/x}$, con $x>0$.
+\begin{enumerate}[label=\alph*),itemsep=2pt]
+  \item Halle $F'(x)$ por derivación logarítmica y pruebe que $F$ es inyectiva. Aplique el teorema del valor medio a $\ln$ en $[1,1+x]$ para determinar el signo de $F'$.
+  \item Si $G=F^{-1}$, halle $G'(2)$.
+\end{enumerate}
+\end{ejercicios}
+
+\begin{ejercicios}
+En la curva $x^2+xy+2y^2=4$, considere el tramo
+\[
+  y=y_+(x)=\frac{-x+\sqrt{32-7x^2}}{4},\qquad -2\le x\le2.
+\]
+\begin{enumerate}[label=\alph*),itemsep=2pt]
+  \item Por derivación implícita, verifique que la única tangente horizontal del tramo se alcanza en $x_*=-2/\sqrt7$.
+  \item Use Bolzano y Rolle para demostrar que $y=3/2$ corta el tramo exactamente dos veces. Compare $y_+(-2)$, $y_+(x_*)$ y $y_+(2)$ con $3/2$.
+\end{enumerate}
+\end{ejercicios}
+\endgroup
+
+\ifmostrarSoluciones
+\clearpage
+\section*{Resolución del ejercicio 1}
+\begin{enumerate}[label=\alph*)]
+  \item Como $s(0)=e^0\sin 0=0$, para $h\ne0$ el cociente incremental se calcula con la rama que corresponde al signo de $h$.
+  \[
+    \frac{s(0+h)-s(0)}{h}=
+    \begin{cases}
+      \dfrac{kh+h^2}{h}=k+h & \text{si }h<0,\\[4pt]
+      e^{-h}\dfrac{\sin h}{h} & \text{si }h>0.
+    \end{cases}
+  \]
+  Cuando $h\to0^-$, la primera expresión tiende a $k$. Cuando $h\to0^+$, usamos $e^{-h}\to1$ y $\sin h/h\to1$, así que la segunda expresión tiende a $1$. La derivada existe si y solo si los dos límites laterales coinciden. Por tanto, se requiere $k=1$, y en ese caso $s'(0)=1$.
+
+  \item Como $\pi/2>0$, usamos la rama $s(t)=e^{-t}\sin t$. La regla de la cadena da $(e^{-t})'=-e^{-t}$. Al aplicar la regla del producto a $s$ y luego a $s'$ obtenemos
+  \begin{align*}
+    s'(t)&=-e^{-t}\sin t+e^{-t}\cos t
+          =e^{-t}(\cos t-\sin t),\\
+    s''(t)&=-e^{-t}(\cos t-\sin t)
+            +e^{-t}(-\sin t-\cos t)
+            =-2e^{-t}\cos t.
+  \end{align*}
+  En $t_0=\pi/2$ se cumple $\sin t_0=1$ y $\cos t_0=0$. Por ello, la posición es $s(t_0)=e^{-\pi/2}$, la velocidad es $s'(t_0)=-e^{-\pi/2}$ y la aceleración es $s''(t_0)=0$.
+
+  La recta tangente en el plano $(t,z)$ pasa por $(t_0,s(t_0))$ y tiene pendiente $s'(t_0)$. Al sustituir estos datos en la ecuación punto-pendiente resulta
+  \[
+    z-e^{-\pi/2}=-e^{-\pi/2}(t-\pi/2).
+  \]
+\end{enumerate}
+
+\clearpage
+\section*{Resolución del ejercicio 2}
+\begin{enumerate}[label=\alph*)]
+  \item Para $x>0$, la base $1+x$ es positiva y $F(x)>0$, de modo que podemos tomar logaritmos y escribir $\ln F(x)=\ln(1+x)/x$. Al derivar el miembro izquierdo con la regla de la cadena y el derecho con la del cociente, obtenemos
+  \[
+    \frac{F'(x)}{F(x)}
+    =\frac{x/(1+x)-\ln(1+x)}{x^2}.
+  \]
+  Al despejar se tiene
+  \[
+    F'(x)=\frac{(1+x)^{1/x}}{x^2}
+      \left(\frac{x}{1+x}-\ln(1+x)\right).
+  \]
+  Para determinar el signo del paréntesis, fijamos $x>0$. El logaritmo es continuo en $[1,1+x]$ y derivable en $(1,1+x)$. El teorema del valor medio garantiza un $\xi\in(1,1+x)$ tal que
+  \[
+    \frac{\ln(1+x)-\ln 1}{(1+x)-1}=\frac{1}{\xi}.
+  \]
+  Como $0<\xi<1+x$, se cumple $1/\xi>1/(1+x)$. Multiplicando por $x>0$, obtenemos $\ln(1+x)>x/(1+x)$. El factor que multiplica al paréntesis en $F'(x)$ es positivo, así que $F'(x)<0$ en todo $(0,\infty)$. Por tanto, $F$ es estrictamente decreciente. Para $u<v$ en su dominio se cumple $F(u)>F(v)$, lo que prueba que es inyectiva.
+
+  \item Como $F(1)=(1+1)^1=2$, tenemos $G(2)=1$. Al evaluar la derivada,
+  \[
+    F'(1)=2\bigl(\tfrac12-\ln 2\bigr)=1-2\ln 2.
+  \]
+  El apartado anterior garantiza que $F'(1)<0$. Como $F$ es derivable e inyectiva y $F'(1)\ne0$, el teorema de la función inversa da la derivada en el valor de salida $2$.
+  \[
+    G'(2)=\frac{1}{F'(G(2))}=\frac{1}{F'(1)}
+          =\frac{1}{1-2\ln 2}.
+  \]
+\end{enumerate}
+
+\clearpage
+\section*{Resolución del ejercicio 3}
+\begin{enumerate}[label=\alph*)]
+  \item El radicando cumple $32-7x^2\ge4$ en $[-2,2]$ y sigue siendo positivo en un entorno de ese intervalo. Así, $y_+$ es continua en $[-2,2]$ y derivable en su interior. Escribimos $y=y_+(x)$ y derivamos $x^2+xy+2y^2=4$ respecto de $x$. La regla del producto en $xy$ y la de la cadena en $2y^2$ dan
+  \[
+    2x+y+xy'+4yy'=0.
+  \]
+  Como $x+4y=\sqrt{32-7x^2}>0$, podemos despejar $y'=-(2x+y)/(x+4y)$. La tangente es horizontal precisamente cuando $2x+y=0$, es decir, $x=-y/2$. Al sustituir en la curva se obtiene
+  \[
+    \frac{y^2}{4}-\frac{y^2}{2}+2y^2
+    =\frac{7y^2}{4}=4.
+  \]
+  De las dos raíces $y=\pm4/\sqrt7$, la positiva corresponde a $y_+$, ya que $x+4y=7y/2>0$. Entonces $x_*=-2/\sqrt7$, que está en $(-2,2)$. Este punto satisface la ecuación de la curva y la condición $2x_*+y_+(x_*)=0$, así que es el único con tangente horizontal.
+
+  \item Las intersecciones con $y=3/2$ son los ceros de $H(x)=y_+(x)-3/2$. Al evaluar el tramo en los extremos y en $x_*$, obtenemos
+  \[
+    H(-2)=1-\tfrac32<0,\quad
+    H(x_*)=\tfrac{4}{\sqrt7}-\tfrac32>0,\quad
+    H(2)=-\tfrac32<0.
+  \]
+  La desigualdad central se verifica comparando los cuadrados de las dos cantidades positivas, $16/7>9/4$. Como $H$ es continua, los cambios de signo permiten aplicar Bolzano en $[-2,x_*]$ y $[x_*,2]$. Así obtenemos un cero en cada intervalo abierto.
+
+  Si existieran tres ceros $u<v<w$, podríamos aplicar Rolle en $[u,v]$ y en $[v,w]$. La función es continua en ambos intervalos, derivable en sus interiores y vale cero en sus extremos. Habría entonces un punto con $H'=0$ en $(u,v)$ y otro en $(v,w)$. Esos puntos serían distintos, pero $H'=y_+'$ solo se anula en $x_*$. Por tanto, hay exactamente dos intersecciones.
+\end{enumerate}
+\fi
+
+\end{document}
