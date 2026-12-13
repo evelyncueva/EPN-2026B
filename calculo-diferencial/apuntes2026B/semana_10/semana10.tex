@@ -122,17 +122,20 @@ Los límites laterales son distintos, de modo que $G'(0)$ no existe. Si falla un
 \end{solucion}
 \fi
 
+\Needspace{13\baselineskip}
 \section*{Teorema de la función inversa}
 
-Si $f$ es inyectiva en un intervalo $I$, cada $y\in f(I)$ tiene una única preimagen $x=f^{-1}(y)$. Para estudiar una inversa local se puede restringir $f$ a un intervalo alrededor del punto que interesa.
-
 \begin{teorema}[función inversa en una variable]
-Sea $I$ un intervalo abierto y $f\colon I\to\mathbb R$ una función con derivada continua. Si $a\in I$ y $f'(a)\ne0$, existe un intervalo abierto $J\subseteq I$ que contiene a $a$ en el que $f$ es inyectiva. La inversa de $f|_J$ es derivable en $f(J)$ y satisface
+Sea $I$ un intervalo abierto, $f\colon I\to\mathbb R$ una función con derivada continua y $a\in I$. Si $f'(a)\ne0$, existe un intervalo abierto $J\subseteq I$ que contiene a $a$, tal que $f|_J$ es inyectiva y $f'(x)\ne0$ para todo $x\in J$.
+
+La imagen $K=f(J)$ es un intervalo abierto y la restricción $f|_J\colon J\to K$ es biyectiva. Su inversa $g=(f|_J)^{-1}\colon K\to J$ es derivable y satisface
 \[
-  (f^{-1})'(y)=\frac{1}{f'(f^{-1}(y))},\qquad y\in f(J).
+  g'(y)=\frac{1}{f'(g(y))},\qquad y\in K.
 \]
-En particular, si $b=f(a)$, entonces $(f^{-1})'(b)=1/f'(a)$.
+En particular, como $g(f(a))=a$, se tiene $g'(f(a))=1/f'(a)$.
 \end{teorema}
+
+Como $g$ es derivable, aplicamos la regla de la cadena a $(f\circ g)(y)=y$. Así obtenemos $f'(g(y))\,g'(y)=1$ y despejamos $g'(y)$.
 
 \noindent\begin{minipage}{\linewidth}
 \begin{center}
@@ -172,18 +175,14 @@ En particular, si $b=f(a)$, entonces $(f^{-1})'(b)=1/f'(a)$.
 Para $f(x)=x^2$ restringida a $J=(2,3)$, la imagen $f(J)=(4,9)$ es el dominio de la inversa $x\mapsto\sqrt{x}$, cuya imagen es $J$. La reflexión respecto de $y=x$ intercambia las coordenadas de $P=(\sqrt6,6)$ y $Q=(6,\sqrt6)$. Los círculos abiertos indican extremos excluidos.
 \end{minipage}
 
-Por continuidad, $f'$ conserva su signo en algún intervalo $J$ que contiene a $a$. El teorema del valor medio da la monotonía estricta en $J$. Con la derivabilidad de la inversa establecida, la fórmula resulta de aplicar la regla de la cadena a $f(f^{-1}(y))=y$.
-
 \begin{ejemplo}[derivar sin despejar la inversa]
-Sea $f(x)=x^3+x$. Calcule $(f^{-1})'(2)$.
+Sea $f(x)=x^3+x$. Halle una preimagen de $2$ y calcule en $2$ la derivada de la inversa local asociada.
 \end{ejemplo}
 \ifmostrarSoluciones
 \begin{solucion}
-La derivada $f'(x)=3x^2+1$ es continua y positiva en $\mathbb R$. Por el teorema del valor medio, $f$ es estrictamente creciente, de modo que cada valor de su imagen tiene una sola preimagen.
-
-Para calcular $(f^{-1})'(2)$, el Teorema 2 pide evaluar $f'$ en la preimagen de $2$. Buscamos $a$ tal que $f(a)=2$. Como $f(1)=1^3+1=2$, esa preimagen única es $a=1$. Allí $f'(1)=3\cdot1^2+1=4\ne0$, así que el teorema garantiza la derivabilidad de la inversa en $2$ y da
+Como $f(1)=2$, tomamos $a=1$. La derivada $f'(x)=3x^2+1$ es continua y $f'(1)=4\ne0$. El teorema garantiza la inyectividad de $f$ en algún intervalo abierto $J$ alrededor de $1$. Para la inversa local $g=(f|_J)^{-1}$, obtenemos
 \[
-  (f^{-1})'(2)=\frac1{f'(f^{-1}(2))}=\frac1{f'(1)}=\frac14.
+  g'(2)=\frac1{f'(1)}=\frac14.
 \]
 \end{solucion}
 \fi
@@ -193,11 +192,11 @@ Halle la inversa de $f(x)=x^2$ restringida a $(0,\infty)$ y calcule su derivada.
 \end{ejemplo}
 \ifmostrarSoluciones
 \begin{solucion}
-En $(0,\infty)$, la derivada $f'(x)=2x$ es continua y positiva. Por el teorema del valor medio, $f$ es estrictamente creciente en ese intervalo. Su imagen es $(0,\infty)$, pues para cada $y>0$ la ecuación $x^2=y$ tiene exactamente una solución con $x>0$, a saber, $x=\sqrt y$.
+Aquí se pide la inversa de una restricción a un intervalo dado. Para cada $y>0$, la ecuación $x^2=y$ tiene una única solución positiva, $x=\sqrt y$. Así, la restricción de $f$ a $(0,\infty)$ es inyectiva, su imagen es $(0,\infty)$ y su inversa es $g(y)=\sqrt y$.
 
-Así, $f^{-1}(y)=\sqrt y$ para $y>0$. En cada preimagen $x=\sqrt y$ se cumple $f'(\sqrt y)=2\sqrt y\ne0$. Por el Teorema 2,
+La derivada $f'(x)=2x$ es continua y $f'(\sqrt y)=2\sqrt y\ne0$ para $y>0$. Por el teorema de la función inversa,
 \[
-  (f^{-1})'(y)=\frac1{f'(\sqrt y)}=\frac1{2\sqrt y},
+  g'(y)=\frac1{f'(\sqrt y)}=\frac1{2\sqrt y},
   \qquad y>0.
 \]
 \end{solucion}
@@ -209,17 +208,17 @@ La función $f(x)=x^3$ tiene inversa global, pero $f'(0)=0$. El cociente increme
 
 \begin{ejercicios}[existencia y pendiente de la inversa]
 \begin{enumerate}
-  \item Verifique que $p(x)=x+x^5$ es inyectiva y calcule $(p^{-1})'(-2)$.
-  \item Restrinja $q(x)=x^2$ a $(-\infty,0)$ y determine $(q^{-1})'(4)$. Compare con la rama positiva.
+  \item Para $p(x)=x+x^5$, verifique las hipótesis del teorema en $a=-1$ y calcule la derivada de la inversa local en $p(-1)$.
+  \item Sea $q_-$ la restricción de $q(x)=x^2$ a $(-\infty,0)$. Determine $(q_-^{-1})'(4)$ y compare con la rama positiva.
 \end{enumerate}
 \end{ejercicios}
 \ifmostrarSoluciones
 \begin{solucion}[de la función inversa]
 \begin{enumerate}
-  \item La derivada $p'(x)=1+5x^4$ es continua y positiva en $\mathbb R$. Por el teorema del valor medio, $p$ es estrictamente creciente y, por tanto, inyectiva. Como $p(-1)=-1+(-1)^5=-2$, la preimagen de $-2$ es $-1$. Allí $p'(-1)=6\ne0$, de modo que $(p^{-1})'(-2)=1/6$.
-  \item En $(-\infty,0)$, la derivada $q'(x)=2x$ es continua y negativa. Así, $q$ es estrictamente decreciente e inyectiva. La solución de $x^2=4$ en ese intervalo es $x=-2$, donde $q'(-2)=-4\ne0$. La pendiente de la inversa en $4$ es $1/q'(-2)=-1/4$.
+  \item La derivada $p'(x)=1+5x^4$ es continua y $p'(-1)=6\ne0$. Como $p(-1)=-2$, el teorema da $g'(-2)=1/p'(-1)=1/6$ para la inversa local $g$.
+  \item Para cada $y>0$, la única solución negativa de $x^2=y$ es $-\sqrt y$. Así, $q_-$ es inyectiva y $q_-^{-1}(4)=-2$. La derivada $q'(x)=2x$ es continua y $q'(-2)=-4\ne0$. Por el teorema, $(q_-^{-1})'(4)=1/q'(-2)=-1/4$.
 
-  En $(0,\infty)$, $q'$ es positiva y la preimagen de $4$ es $2$. Como $q'(2)=4$, la pendiente de esa inversa en $4$ es $1/4$. Las pendientes tienen signos opuestos porque las dos restricciones tienen distinta monotonía.
+  En la rama positiva, la preimagen de $4$ es $2$. Como $q'(2)=4$, la pendiente de esa inversa en $4$ es $1/4$. Las pendientes tienen signos opuestos porque $q'$ tiene signos opuestos en las dos preimágenes.
 \end{enumerate}
 \end{solucion}
 \fi

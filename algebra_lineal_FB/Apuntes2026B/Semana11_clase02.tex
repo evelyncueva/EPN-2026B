@@ -1,0 +1,126 @@
+% Adaptado de Apuntes 2025-A, segundo bimestre, Semana 12 Clase 01.
+\documentclass[compacto,10pt]{pubciencias-notas}
+\usepackage{comandosEPN}
+\usepackage{needspace}
+\autor{Departamento de Formación Básica}
+\materia{Álgebra Lineal}
+\nota{Semana 11 Clase 02}
+\fecha{Semestre 2026-B}
+\logouno[1.1cm]{Logo_EPN.eps}
+\logodos[1.7cm]{Logo_DFB.eps}
+\definecolor{colordef}{cmyk}{0.81,0.62,0.00,0.22}
+\mdfsetup{nobreak=true}
+\raggedbottom
+
+\begin{document}
+\encabezado
+\vspace*{-8mm}
+\setcounter{section}{5}
+\section{Aplicaciones lineales}
+\subsection{Linealidad}
+
+La proyección ortogonal de la clase anterior es una función de $V$ en
+$W$. Veremos si conserva la suma y la multiplicación por escalares.
+
+\begin{defi}[Aplicación (transformación) lineal]
+    Sean $E$ y $F$ espacios vectoriales sobre el mismo cuerpo $\K$.
+    Se dice que $T\colon E\to F$ es una \textbf{aplicación lineal}
+    o \textbf{transformación lineal} si, para todos $u,v\in E$ y
+    $\alpha\in\K$, satisface estas dos propiedades:
+    \begin{enumerate}
+        \item \textbf{Aditividad.} $T(u+v)=T(u)+T(v)$.
+        \item \textbf{Homogeneidad.} $T(\alpha u)=\alpha T(u)$.
+    \end{enumerate}
+\end{defi}
+
+La suma y el producto por escalar se toman en $E$ dentro de $T$ y
+en $F$ entre las imágenes. Las dos propiedades equivalen a
+\[
+    T(\alpha u+\beta v)=\alpha T(u)+\beta T(v)
+    \qquad (u,v\in E,\ \alpha,\beta\in\K).
+\]
+Denotamos por $\mathscr{L}(E,F)$ el conjunto de estas aplicaciones.
+
+\begin{ejem}[Aplicaciones identidad y nula]
+    La identidad $\operatorname{Id}_E\colon E\to E$ envía $u$ a $u$
+    y la aplicación nula $Z\colon E\to F$ envía cada $u$ a $0_F$.
+    Ambas son aditivas y homogéneas.
+\end{ejem}
+
+\begin{ejem}[Verificación de las dos propiedades]
+    Considere $T\colon\R^3\to\R^3$ dada por $T(a,b,c)=(a,a-b,c)$.
+    Sean $u=(a,b,c)$, $v=(d,e,f)$ y $\alpha\in\R$. Entonces
+    \begin{align*}
+        T(u+v)
+            &= (a+d,(a-b)+(d-e),c+f)=T(u)+T(v),\\
+        T(\alpha u)
+            &= (\alpha a,\alpha a-\alpha b,\alpha c)
+             =\alpha(a,a-b,c)=\alpha T(u).
+    \end{align*}
+    Por tanto, $T$ es lineal. Por ejemplo, $T(1,-2,3)=(1,3,3)$.
+\end{ejem}
+
+\begin{obs}[La imagen del vector cero]
+    Si $T$ es lineal, al tomar $\alpha=0$ se obtiene
+    $T(0_E)=T(0u)=0T(u)=0_F$. Si una función envía el cero a un vector
+    distinto de cero, esta única evaluación basta para descartar la linealidad.
+\end{obs}
+
+\Needspace{7\baselineskip}
+\begin{ejem}[Cómo descartar la linealidad]
+    La función $S\colon\R^2\to\R^2$ dada por $S(x,y)=(x+1,y)$
+    incumple la condición anterior, pues $S(0,0)=(1,0)$.
+    La función $Q\colon\R^2\to\R$ dada por $Q(x,y)=xy$ sí cumple
+    $Q(0,0)=0$, pero falla la aditividad. Para $u=(1,0)$ y $v=(0,1)$,
+    se tiene $Q(u+v)=1$ y $Q(u)+Q(v)=0$.
+\end{ejem}
+
+\Needspace{7\baselineskip}
+\subsection*{Ejercicios}
+
+Para cada transformación cuya linealidad se pide decidir, verifique las dos
+propiedades de la definición o exhiba un contraejemplo concreto.
+
+\begin{ejer}[Evaluación y verificación en coordenadas]
+    Sea $T\colon\R^3\to\R^2$ dada por $T(x,y,z)=(x-2z,y-z)$.
+    Calcule $T(0,0,0)$, $T(-1,2,3)$ y $T(0,-6,1)$.
+    Demuestre que $T$ es lineal.
+\end{ejer}
+
+\begin{ejer}[Linealidad y contraejemplos]
+    Decida cuáles de las siguientes funciones son lineales.
+    \begin{enumerate}
+        \item $A\colon\R^2\to\R^2$, $A(x,y)=(x+y,x-y)$.
+        \item $B\colon\R^2\to\R$, $B(x,y)=2x-y+1$.
+        \item $C\colon\R^2\to\R$, $C(x,y)=|x|+y$.
+        \item $D\colon\R^2\to\R^2$, $D(x,y)=(x^2,y)$.
+    \end{enumerate}
+    ¿Cuáles envían el vector cero al vector cero?
+\end{ejer}
+
+\begin{ejer}[Una aplicación entre espacios de polinomios]
+    Defina $L\colon\Pol_2\to\Pol_1$ por $L(a+bt+ct^2)=b+2ct$.
+    Halle $L(1+t)$, $L(t^2)$ y $L(1+t-3t^2)$.
+    Verifique la linealidad de $L$ tomando dos polinomios genéricos de
+    $\Pol_2$ y un escalar real.
+\end{ejer}
+
+\begin{ejer}[La proyección ortogonal como aplicación]
+    En $\R^2$ con el producto usual, sea $W=\spn\{(2,1)\}$ y
+    $P\colon\R^2\to W$, $P(v)=\proy_W(v)$.
+    \begin{enumerate}
+        \item Use la fórmula de la clase anterior para escribir $P(x,y)$.
+        \item Verifique que $P$ es lineal.
+        \item Calcule $P(3,4)$ y $P(-1,2)$, y explique por qué el segundo
+            resultado es el vector cero.
+    \end{enumerate}
+\end{ejer}
+
+\begin{ejer}[Imágenes de combinaciones lineales]
+    Sea $T\colon\R^2\to\R^2$ lineal, con $T(1,0)=(2,-1)$ y
+    $T(0,1)=(1,3)$. Calcule $T(3,-2)$ escribiendo $(3,-2)$ como
+    combinación lineal de $(1,0)$ y $(0,1)$. Use la misma idea
+    para determinar $T(x,y)$.
+\end{ejer}
+
+\end{document}

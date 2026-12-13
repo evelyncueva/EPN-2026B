@@ -1,0 +1,139 @@
+% Continuación de Semana 10 Clase 02 (2026-B).
+% Referencia: Apuntes 2025-A, segundo bimestre, semanas 11 y 12.
+\documentclass[compacto,10pt]{pubciencias-notas}
+\usepackage{comandosEPN}
+\usepackage{needspace}
+\usepackage{tikz}
+\usetikzlibrary{babel}
+\autor{Departamento de Formación Básica}
+\materia{Álgebra Lineal}
+\nota{Semana 11 Clase 01}
+\fecha{Semestre 2026-B}
+\logouno[1.1cm]{Logo_EPN.eps}
+\logodos[1.7cm]{Logo_DFB.eps}
+\definecolor{colordef}{cmyk}{0.81,0.62,0.00,0.22}
+\mdfsetup{nobreak=true}
+\raggedbottom
+
+\begin{document}
+\encabezado
+\vspace*{-8mm}
+\setcounter{section}{4}
+\section{Espacios con producto interno}
+\setcounter{subsection}{3}
+\subsection{Complemento ortogonal y proyección ortogonal}
+
+En la clase anterior, Gram-Schmidt descompuso un vector en dos componentes
+ortogonales. Extendemos esa idea a un subespacio $W$ de un espacio vectorial
+real $V$ de dimensión finita con producto interno.
+
+\begin{defi}[Complemento ortogonal]
+    El \textbf{complemento ortogonal} de $W$ en $V$ es
+    \[
+        W^\perp=\{z\in V : \langle z,w\rangle=0
+                   \text{ para todo }w\in W\}.
+    \]
+\end{defi}
+
+Por linealidad, $W^\perp$ es un subespacio y basta imponer
+$\langle z,u_i\rangle=0$ sobre una base de $W$ para hallarlo.
+Además, $W\cap W^\perp=\{0\}$, pues $\langle z,z\rangle=0$ implica $z=0$.
+
+\begin{defi}[Proyección ortogonal]
+    Sea $\{u_1,\ldots,u_k\}$ una base ortogonal de $W$. La
+    \textbf{proyección ortogonal} de $v\in V$ sobre $W$ se calcula mediante
+    \[
+        \proy_W(v)=\sum_{i=1}^{k}
+            \frac{\langle v,u_i\rangle}{\langle u_i,u_i\rangle}u_i.
+    \]
+    Si la base es ortonormal, cada denominador es $1$.
+    Para $W=\{0\}$, se tiene $\proy_W(v)=0$.
+\end{defi}
+
+\begin{teo}[Teorema de la proyección]
+    Todo $v\in V$ admite una única descomposición $v=p+r$ con
+    $p\in W$ y $r\in W^\perp$. En ella,
+    \[
+        p=\proy_W(v),\qquad
+        r=v-\proy_W(v)=\proy_{W^\perp}(v).
+    \]
+\end{teo}
+
+\begin{proof}
+    Sea $p=\proy_W(v)$. Por ortogonalidad, en $\langle p,u_j\rangle$
+    solo contribuye el sumando $j$ y se obtiene $\langle v,u_j\rangle$.
+    Así, $r=v-p$ es ortogonal a la base de $W$ y pertenece a $W^\perp$.
+    Para otra descomposición $v=p'+r'$, se tiene
+    $p-p'=r'-r\in W\cap W^\perp=\{0\}$. Esto prueba la unicidad
+    y que $p$ es independiente de la base. Como $p\in(W^\perp)^\perp$,
+    la descomposición respecto de $W^\perp$ da $r=\proy_{W^\perp}(v)$.
+\end{proof}
+
+\Needspace{11\baselineskip}
+\subsection{Distancia de un vector a un subespacio}
+
+\begin{teo}[Distancia mínima]
+    Sea $v\in V$ y sea $p=\proy_W(v)$. Para todo $w\in W$,
+    \[
+        \|v-p\|\leq\|v-w\|,
+    \]
+    con igualdad exactamente cuando $w=p$. En particular, la distancia
+    de $v$ a $W$ es $d(v,W)=\|v-\proy_W(v)\|$.
+\end{teo}
+
+\begin{proof}
+    Como $v-p\in W^\perp$ y $p-w\in W$, estos vectores son ortogonales.
+    Por Pitágoras,
+    \[
+        \|v-w\|^2=\|v-p\|^2+\|p-w\|^2.
+    \]
+    El segundo sumando es no negativo y vale cero exactamente cuando $w=p$.
+\end{proof}
+
+\begin{center}
+    \begin{tikzpicture}[scale=0.82,>=stealth,font=\small]
+        \draw[gray] (-0.5,0) -- (5.6,0) node[right] {$W$};
+        \draw[->,thick] (0,0) -- (2.8,1.7) node[above] {$v$};
+        \draw[->,thick,colordef] (0,0) -- (2.8,0)
+            node[below] {$p=\proy_W(v)$};
+        \draw[->,thick,colordef] (2.8,0) -- (2.8,1.7)
+            node[midway,left,inner sep=2pt] {$v-p$};
+        \draw[dashed] (4.85,0) -- (2.8,1.7);
+        \draw[colordef] (3.03,0) -- (3.03,0.23) -- (2.8,0.23);
+        \fill (0,0) circle (1.2pt) node[below] {$0$};
+        \fill (4.85,0) circle (1.2pt) node[below] {$w$};
+    \end{tikzpicture}
+\end{center}
+
+\begin{ejem}[Proyección y distancia a un plano]
+    Retomemos el plano $W$ de ecuación $x+y-z=0$ de la semana 09,
+    con el producto usual de $\R^3$.
+    En la clase anterior obtuvimos la base ortogonal
+    $\{(1,0,1),(-1,2,1)\}$. Para $v=(2,1,0)$, resulta
+    \[
+        p=\proy_W(v)=\frac{2}{2}(1,0,1)+\frac{0}{6}(-1,2,1)=(1,0,1).
+    \]
+    La ortogonalidad a los generadores $(1,0,1)$ y $(0,1,1)$ exige
+    $a+c=b+c=0$ para $(a,b,c)\in W^\perp$. Así, $W^\perp=\spn\{n\}$,
+    con $n=(1,1,-1)$, y $\proy_{W^\perp}(v)=\frac{3}{3}n=v-p$.
+    El punto más cercano a $v$ en $W$ es $p$ y la distancia es
+    $d(v,W)=\|n\|=\sqrt{3}$.
+\end{ejem}
+
+\Needspace{6\baselineskip}
+\subsection*{Ejercicios}
+
+\begin{ejer}[Una recta en el plano]
+    Con el producto usual de $\R^2$, sea $W=\spn\{(2,1)\}$ y $v=(3,4)$.
+    Halle una base de $W^\perp$, calcule $\proy_W(v)$ y $v-\proy_W(v)$,
+    y determine $d(v,W)$.
+\end{ejer}
+
+\begin{ejer}[Proyección con generadores no ortogonales]
+    En $\R^3$ con el producto usual, sean $W=\spn\{(1,1,0),(1,0,1)\}$
+    y $v=(2,0,1)$. Obtenga una base ortogonal de $W$ mediante Gram--Schmidt,
+    calcule $p=\proy_W(v)$ y verifique que $v-p$ es ortogonal a los dos
+    generadores. Halle $d(v,W)$.
+\end{ejer}
+
+\end{document}
