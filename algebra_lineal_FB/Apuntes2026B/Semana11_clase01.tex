@@ -1,4 +1,4 @@
-﻿% Continuación de Semana 10 Clase 02 (2026-B).
+% Continuación de Semana 10 Clase 02 (2026-B).
 % Referencia: Apuntes 2025-A, segundo bimestre, semanas 11 y 12.
 \documentclass[compacto,10pt]{pubciencias-notas}
 \usepackage{comandosEPN}
@@ -23,23 +23,10 @@
 \setcounter{subsection}{3}
 \subsection{Complemento ortogonal y proyección ortogonal}
 
-En la clase anterior, Gram-Schmidt descompuso un vector en dos componentes
-ortogonales. Extendemos esa idea a un subespacio $W$ de un espacio vectorial
-real $V$ de dimensión finita con producto interno.
+En esta clase definiremos algunos conceptos derivados del producto interno.
+Sea $W$ un subespacio de un espacio vectorial real $V$ de dimensión finita
+con producto interno.
 
-\paragraph{Problema de partida.} Un carro se mueve sobre un riel recto que pasa
-por el origen en dirección $u=(2,1)$. Un sensor registra el desplazamiento
-$v=(3,4)$. ¿Qué parte del desplazamiento sigue el riel y qué parte es lateral?
-Dibuje la recta $W=\spn\{u\}$ y trace desde $v$ una perpendicular hasta ella.
-Llame $p$ al pie de la perpendicular. Para encontrarlo se traducen las dos
-condiciones del dibujo a ecuaciones:
-\[
-    p\in W\ \Longrightarrow\ p=(2t,t),\qquad
-    v-p\perp u\ \Longrightarrow\ 2(3-2t)+(4-t)=0.
-\]
-De aquí $t=2$, $p=(4,2)$ y $v-p=(-1,2)$. La lectura se descompone en
-$(3,4)=(4,2)+(-1,2)$. ¿Cómo encontraríamos el pie si el movimiento estuviera
-restringido a un plano en vez de una recta?
 \begin{defi}[Complemento ortogonal]
     El \textbf{complemento ortogonal} de $W$ en $V$ es
     \[
@@ -48,20 +35,70 @@ restringido a un plano en vez de una recta?
     \]
 \end{defi}
 
-Por linealidad, $W^\perp$ es un subespacio y basta imponer
-$\langle z,u_i\rangle=0$ sobre una base de $W$ para hallarlo.
+Por linealidad, $W^\perp$ es un subespacio. Para hallarlo, basta exigir
+que $z$ sea ortogonal a cada vector de una base de $W$.
 Además, $W\cap W^\perp=\{0\}$, pues $\langle z,z\rangle=0$ implica $z=0$.
+
+\Needspace{7\baselineskip}
+\begin{ejem}[Complemento ortogonal de un plano]
+    En $\R^3$ con el producto usual, consideremos el plano $W$ de ecuación
+    $x+y-z=0$. Como $z=x+y$, todo vector del plano se escribe como
+    $(x,y,x+y)=x(1,0,1)+y(0,1,1)$. Los vectores $a_1=(1,0,1)$
+    y $a_2=(0,1,1)$ son linealmente independientes y forman una base de $W$.
+
+    Un vector $q=(a,b,c)$ pertenece a $W^\perp$ exactamente cuando
+    es ortogonal a los dos vectores de la base. Al calcular los
+    productos internos, obtenemos
+    \[
+        \langle q,a_1\rangle=a+c=0,\qquad
+        \langle q,a_2\rangle=b+c=0.
+    \]
+    Por tanto, $a=b=-c$. Si tomamos $t=-c$, resulta
+    $(a,b,c)=(t,t,-t)=t(1,1,-1)$. Así obtenemos la recta normal al plano.
+    \[
+        W^\perp=\spn\{(1,1,-1)\}.
+    \]
+\end{ejem}
 
 \begin{defi}[Proyección ortogonal]
     Sea $\{u_1,\ldots,u_k\}$ una base ortogonal de $W$. La
     \textbf{proyección ortogonal} de $v\in V$ sobre $W$ se calcula mediante
     \[
         \proy_W(v)=
-            \frac{\langle v,u_1\rangle}{\langle u_1,u_1\rangle}u_1+\cdots+\frac{\langle v,u_k\rangle}{\langle u_k,u_k\rangle}u_k.
+            \frac{\langle v,u_1\rangle}{\langle u_1,u_1\rangle}u_1
+            +\cdots+
+            \frac{\langle v,u_k\rangle}{\langle u_k,u_k\rangle}u_k.
     \]
     Si la base es ortonormal, cada denominador es $1$.
     Para $W=\{0\}$, se tiene $\proy_W(v)=0$.
 \end{defi}
+
+\Needspace{9\baselineskip}
+\paragraph{Ejercicio resuelto.}
+    Use el producto interno para matrices de la semana 10.
+    Halle la proyección ortogonal de
+    $A=\left(\begin{smallmatrix}4&3\\-2&0\end{smallmatrix}\right)$
+    sobre el subespacio
+    \[
+        W=\left\{\begin{pmatrix}t&s\\0&t\end{pmatrix}
+            : t,s\in\R\right\}.
+    \]
+
+    \textbf{Solución.} Toda matriz de $W$ se escribe como $tI+sU$, donde
+    $I=\left(\begin{smallmatrix}1&0\\0&1\end{smallmatrix}\right)$
+    y $U=\left(\begin{smallmatrix}0&1\\0&0\end{smallmatrix}\right)$.
+    Estas matrices forman una base ortogonal, pues
+    $\langle I,U\rangle=0$. Por la fórmula de la definición,
+    \[
+        P=\proy_W(A)
+        =\frac{\langle A,I\rangle}{\langle I,I\rangle}I
+         +\frac{\langle A,U\rangle}{\langle U,U\rangle}U
+        =\frac{4}{2}I+\frac{3}{1}U
+        =\begin{pmatrix}2&3\\0&2\end{pmatrix}.
+    \]
+    El residuo $A-P=\left(\begin{smallmatrix}2&0\\-2&-2\end{smallmatrix}\right)$
+    es ortogonal a $I$ y a $U$, pues sus productos con ellas son
+    $2+(-2)=0$ y $0$, respectivamente.
 
 \begin{teo}[Teorema de la proyección]
     Todo $v\in V$ admite una única descomposición $v=p+r$ con
@@ -72,29 +109,28 @@ Además, $W\cap W^\perp=\{0\}$, pues $\langle z,z\rangle=0$ implica $z=0$.
     \]
 \end{teo}
 
-\begin{proof}
-    Sea $p=\proy_W(v)$. Por ortogonalidad, en $\langle p,u_j\rangle$
-    solo contribuye el sumando $j$ y se obtiene $\langle v,u_j\rangle$.
-    Así, $r=v-p$ es ortogonal a la base de $W$ y pertenece a $W^\perp$.
-    Para otra descomposición $v=p'+r'$, se tiene
-    $p-p'=r'-r\in W\cap W^\perp=\{0\}$. Esto prueba la unicidad
-    y que $p$ es independiente de la base. Como $p\in(W^\perp)^\perp$,
-    la descomposición respecto de $W^\perp$ da $r=\proy_{W^\perp}(v)$.
-\end{proof}
+\Needspace{15\baselineskip}
+\begin{ejem}[Proyección de un polinomio]
+    En $\Pol_2$, usamos el producto de coeficientes de la semana 10.
+    Sea $W=\spn\{1,t\}$ y consideremos $v(t)=1+2t+t^2$.
+    Los polinomios $p_1=1+t$ y $p_2=1-t$, que usamos en la clase
+    anterior, forman una base ortogonal de $W$.
+
+    La componente de $v$ en $W$ es
+    \[
+        p=\frac{\langle v,p_1\rangle}{\langle p_1,p_1\rangle}p_1
+          +\frac{\langle v,p_2\rangle}{\langle p_2,p_2\rangle}p_2
+         =\frac{3}{2}(1+t)-\frac{1}{2}(1-t)=1+2t.
+    \]
+    El residuo $r=v-p=t^2$ es ortogonal a $p_1$ y a $p_2$, pues
+    ambos tienen coeficiente cero en el término de grado dos.
+    Así, $p\in W$ y $r\in W^\perp$. Por el teorema, esta es la única
+    descomposición de $v$ con esas propiedades y $r=\proy_{W^\perp}(v)$.
+\end{ejem}
 
 \Needspace{11\baselineskip}
 \subsection{Distancia de un vector a un subespacio}
 
-\paragraph{¿Qué corrección del sensor es la más pequeña?}
-Para ajustar la lectura al riel podemos reemplazar $v$ por cualquier
-$w=(2t,t)$. El segmento de $v$ a $w$ es la hipotenusa de un triángulo
-rectángulo cuando $w\ne p$. Sus catetos miden $\|v-p\|=\sqrt5$ y
-$\|p-w\|=\sqrt5\,|2-t|$. Por tanto,
-\[
-   \|v-w\|^2=5+5(2-t)^2.
-\]
-El menor error es $\sqrt5$ y se alcanza únicamente en $p=(4,2)$.
-El mismo argumento funciona en cualquier espacio con producto interno.
 \begin{teo}[Distancia mínima]
     Sea $v\in V$ y sea $p=\proy_W(v)$. Para todo $w\in W$,
     \[
@@ -103,6 +139,26 @@ El mismo argumento funciona en cualquier espacio con producto interno.
     con igualdad exactamente cuando $w=p$. En particular, la distancia
     de $v$ a $W$ es $d(v,W)=\|v-\proy_W(v)\|$.
 \end{teo}
+
+En el dibujo, representamos $W$ como una recta. Para $w\ne p$, el
+segmento de $v$ a $w$ es la hipotenusa y el segmento perpendicular de
+$v$ a $p$ es uno de los catetos.
+
+\begin{center}
+    \begin{tikzpicture}[scale=0.82,>=stealth,font=\small]
+        \draw[gray] (-1.6,0) -- (4.8,0) node[right] {$W$};
+        \draw[thick,colordef] (0,0) -- (0,1.9)
+            node[midway,left] {$\|v-p\|$};
+        \draw[dashed] (0,1.9) -- (3.15,0)
+            node[midway,above right] {$\|v-w\|$};
+        \draw[thick] (0,0) -- (3.15,0)
+            node[midway,below] {$\|p-w\|$};
+        \draw[colordef] (0,0.25) -- (0.25,0.25) -- (0.25,0);
+        \fill (0,1.9) circle (1.5pt) node[above] {$v$};
+        \fill (0,0) circle (1.5pt) node[below left] {$p=\proy_W(v)$};
+        \fill (3.15,0) circle (1.5pt) node[below] {$w$};
+    \end{tikzpicture}
+\end{center}
 
 \begin{proof}
     Como $v-p\in W^\perp$ y $p-w\in W$, estos vectores son ortogonales.
@@ -113,64 +169,65 @@ El mismo argumento funciona en cualquier espacio con producto interno.
     El segundo sumando es no negativo y vale cero exactamente cuando $w=p$.
 \end{proof}
 
-\begin{center}
-    \begin{tikzpicture}[scale=0.82,>=stealth,font=\small]
-        \draw[gray] (-0.5,0) -- (5.6,0) node[right] {$W$};
-        \draw[->,thick] (0,0) -- (2.8,1.7) node[above] {$v$};
-        \draw[->,thick,colordef] (0,0) -- (2.8,0)
-            node[below] {$p=\proy_W(v)$};
-        \draw[->,thick,colordef] (2.8,0) -- (2.8,1.7)
-            node[midway,left,inner sep=2pt] {$v-p$};
-        \draw[dashed] (4.85,0) -- (2.8,1.7);
-        \draw[colordef] (3.03,0) -- (3.03,0.23) -- (2.8,0.23);
-        \fill (0,0) circle (1.2pt) node[below] {$0$};
-        \fill (4.85,0) circle (1.2pt) node[below] {$w$};
-    \end{tikzpicture}
-\end{center}
-
-\begin{ejem}[Proyección y distancia a un plano]
-    Retomemos el plano $W$ de ecuación $x+y-z=0$ de la semana 09,
-    con el producto usual de $\R^3$.
-    En la clase anterior obtuvimos la base ortogonal
-    $\{(1,0,1),(-1,2,1)\}$. Para $v=(2,1,0)$, resulta
+\Needspace{22\baselineskip}
+\begin{ejem}[Clasificación por proyección sobre rectas]
+    Supongamos que tenemos $100$ puntos en $\R^2$ repartidos en tres
+    nubes, con centroides $c_1=(2,0)$, $c_2=(2,2)$ y $c_3=(0,4)$.
+    Suponemos que cada nube se alarga en la dirección que une su
+    centroide con el origen y la modelamos con $W_i=\spn\{c_i\}$.
+    Usamos los generadores $u_1=(1,0)$, $u_2=(1,1)$ y $u_3=(0,1)$.
+    Para clasificar $v=(4,3)$, el teorema de distancia mínima nos da
+    $d_i$ a partir de la proyección $p_i$.
     \[
-        p=\proy_W(v)=\frac{2}{2}(1,0,1)+\frac{0}{6}(-1,2,1)=(1,0,1).
+        p_i=\proy_{W_i}(v)
+           =\frac{\langle v,u_i\rangle}{\langle u_i,u_i\rangle}u_i,
+        \qquad d_i=d(v,W_i)=\|v-p_i\|.
     \]
-    La ortogonalidad a los generadores $(1,0,1)$ y $(0,1,1)$ exige
-    $a+c=b+c=0$ para $(a,b,c)\in W^\perp$. Así, $W^\perp=\spn\{n\}$,
-    con $n=(1,1,-1)$, y $\proy_{W^\perp}(v)=\frac{3}{3}n=v-p$.
-    El punto más cercano a $v$ en $W$ es $p$ y la distancia es
-    $d(v,W)=\|n\|=\sqrt{3}$.
+
+    \noindent
+    \begin{minipage}[c]{0.59\linewidth}
+        \[
+            \begin{aligned}
+                p_1&=\tfrac{4}{1}(1,0)=(4,0), & d_1&=3,\\
+                p_2&=\tfrac{4+3}{1+1}(1,1)=\left(\tfrac{7}{2},\tfrac{7}{2}\right),
+                    & d_2&=\tfrac{\sqrt{2}}{2},\\
+                p_3&=\tfrac{3}{1}(0,1)=(0,3), & d_3&=4.
+            \end{aligned}
+        \]
+        Como $d_2$ es la menor distancia, asignamos $v$ a la segunda nube.
+    \end{minipage}\hfill
+    \begin{minipage}[c]{0.38\linewidth}
+        \centering
+        \begin{tikzpicture}[scale=0.54,font=\small]
+            \draw[gray] (-0.5,0) -- (5.2,0) node[right] {$W_1$};
+            \draw[gray] (0,-0.5) -- (0,5.5) node[above] {$W_3$};
+            \draw[gray] (-0.4,-0.4) -- (4.7,4.7) node[above right] {$W_2$};
+            % Cada par de puntos opuestos conserva el centroide de su nube.
+            \foreach \cx/\cy/\giro/\pares in {2/0/0/16,2/2/45/17,0/4/90/17} {
+                \begin{scope}[shift={(\cx,\cy)},rotate=\giro,yscale=0.35]
+                    \foreach \i in {1,...,\pares} {
+                        \pgfmathsetmacro{\angulo}{137.5*\i}
+                        \pgfmathsetmacro{\radio}{0.78*sqrt(\i/\pares)}
+                        \fill[gray] (\angulo:\radio) circle (0.85pt)
+                            ({\angulo+180}:\radio) circle (0.85pt);
+                    }
+                \end{scope}
+            }
+            \draw[dashed] (0,3) -- (4,3) -- (4,0);
+            \draw[thick,colordef] (4,3) -- (3.5,3.5);
+            \fill (2,0) circle (1.5pt) node[below,yshift=-3pt] {$c_1$};
+            \fill (2,2) circle (1.5pt) node[above left] {$c_2$};
+            \fill (0,4) circle (1.5pt) node[left,xshift=-3pt] {$c_3$};
+            \fill (4,0) circle (1.5pt) node[below] {$p_1$};
+            \fill[colordef] (3.5,3.5) circle (1.5pt) node[above left] {$p_2$};
+            \fill (0,3) circle (1.5pt) node[left] {$p_3$};
+            \fill (4,3) circle (2pt) node[right] {$v$};
+        \end{tikzpicture}
+    \end{minipage}
 \end{ejem}
 
-\begin{ejem}[Dos mediciones de una misma distancia]
-    Dos estaciones miden su separación en sentidos opuestos. Una registra
-    $6$ km y la otra $4$ km. La tabla de mediciones es
-    $A=\left(\begin{smallmatrix}0&6\\4&0\end{smallmatrix}\right)$.
-    ¿Qué tabla con una misma distancia en ambos sentidos requiere la menor
-    corrección total cuadrática?
-
-    Las tablas admisibles forman la recta $W=\spn\{U\}$ en el espacio de
-    matrices, con $U=\left(\begin{smallmatrix}0&1\\1&0\end{smallmatrix}\right)$.
-    Usamos el producto de Frobenius: $\langle A,B\rangle_F$ se obtiene
-    multiplicando las entradas correspondientes y sumando los productos.
-    Escribimos la tabla buscada como $P=tU$. El residuo debe ser ortogonal
-    a $U$, de modo que
-    \[
-       0=\langle A-tU,U\rangle_F=(6-t)+(4-t)
-       \quad\Longrightarrow\quad t=5.
-    \]
-    Así, $P=\left(\begin{smallmatrix}0&5\\5&0\end{smallmatrix}\right)$
-    asigna $5$ km a ambos recorridos. Para cualquier otra estimación $s$,
-    \[
-       \|A-sU\|_F^2=(6-s)^2+(4-s)^2=2+2(s-5)^2.
-    \]
-    El mínimo del error cuadrático es $2$ km$^2$ y la distancia de $A$
-    al subespacio es $\sqrt{2}$ km. Promediar las dos lecturas es, en este
-    caso, proyectar la tabla sobre la recta de tablas admisibles.
-\end{ejem}
 \Needspace{6\baselineskip}
-\subsection*{Ejercicios}
+\section{Ejercicios}
 
 \begin{ejer}[Una recta en el plano]
     Con el producto usual de $\R^2$, sea $W=\spn\{(2,1)\}$ y $v=(1,3)$.
@@ -185,6 +242,15 @@ El mismo argumento funciona en cualquier espacio con producto interno.
     generadores. Halle $d(v,W)$.
 \end{ejer}
 
-\paragraph{Hacia la clase 2.} Fijado el riel $W$, a cada lectura $v$ le corresponde una lectura corregida $P(v)=\proy_W(v)$. Si sumamos dos lecturas, ¿se suman sus proyecciones? ¿Qué ocurre al multiplicar una lectura por un escalar? Estas dos preguntas introducen la linealidad.
+\begin{ejer}[Asignación a un grupo]
+    Use las tres rectas $W_1$, $W_2$ y $W_3$ del ejemplo de clasificación.
+    \begin{enumerate}
+        \item Proyecte $w=(1,4)$ sobre cada recta. Compare las
+              distancias y asigne $w$ a una nube.
+        \item Repita el cálculo para $z=(1,-1)$.
+              ¿Hay una única recta más cercana?
+    \end{enumerate}
+\end{ejer}
+
 \end{document}
 
