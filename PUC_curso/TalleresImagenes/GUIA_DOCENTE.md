@@ -1,5 +1,13 @@
 # Guía docente · Aprendizaje automático aplicado a imágenes
 
+> **Actualización del taller 02 (17 del curso):** la versión vigente usa U-Net con encoder ResNet18, no la cabeza sobre MobileNetV2 descrita más abajo. Usar la [guía nueva](guia_taller02/Guia_UNet.pdf), la [presentación actualizada](presentacion/taller17_segmentacion_tc.pdf) y el [cuaderno](17-Taller-Segmentacion-TC.ipynb). Las indicaciones antiguas del taller 17 se conservan como antecedente y quedan sustituidas por este bloque y la guía nueva.
+>
+> Distribución: 80 minutos de presentación, 10 de pausa y 90 de práctica (A: datos 15; B: arquitectura 15; C: entrenamiento 25; D: evaluación 20; E: ficha y entrega 15). En Colab recomendar GPU e instalar con la primera celda. Preparar previamente el NPZ de MSD con su atribución. El encoder descarga pesos ImageNet; el decoder comienza al azar. No hay checkpoint docente incluido. Ensayar los tiempos en Colab con datos reales antes de clase.
+>
+> Primero se entrena decoder 3 épocas; luego layer4 y decoder 2 épocas con tasas menores. BatchNorm del encoder permanece en evaluación. Validación elige checkpoint y umbral. En ausencia de red, usar modo simulado y PREENTRENADO=False, indicando que ese ensayo no demuestra transferencia. nnU-Net se explica como sistema de planificación y selección; no se entrena en la práctica. Evaluar formas, configuración de las dos etapas, Dice por paciente, errores y ficha de un modelo del Hub.
+
+**Verificación realizada:** ejecución secuencial completa en CPU, PyTorch 2.14.1 y SMP 0.5.0, usando fantomas y sin pesos preentrenados. Las etapas de entrenamiento tardaron aproximadamente 33 y 35 segundos en este equipo. Estos tiempos y las métricas simuladas no predicen resultados con TC reales ni disponibilidad de GPU en Colab. El script `verificar_taller02.py` reproduce ese ensayo y guarda sus artefactos en `.build/taller02-ensayo/`.
+
 Cada taller dura 180 minutos y se puede impartir por separado. Los cuadernos incluyen el repaso inicial, la agenda, las prácticas y la entrega. Las presentaciones siguen el formato Beamer de las clases 12–15. Se usa PyTorch para los ejercicios de imágenes y se conserva el ciclo predicción, pérdida y actualización estudiado con Keras.
 
 | Taller | Presentación | Cuaderno |
