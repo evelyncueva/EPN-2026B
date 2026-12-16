@@ -2,6 +2,8 @@
 \documentclass[compacto,10pt]{pubciencias-notas}
 \usepackage{comandosEPN}
 \usepackage{needspace}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,angles,quotes,babel}
 \autor{Departamento de Formación Básica}
 \materia{Álgebra Lineal}
 \nota{Semana 11 Clase 02}
@@ -17,34 +19,117 @@
 \vspace*{-8mm}
 \setcounter{section}{5}
 \section{Aplicaciones lineales}
+\subsection{Rotación de una pieza en el plano}
+
+En el diseño asistido por computadora (CAD) o al programar un brazo
+robótico plano, podemos girar una pieza alrededor de un pivote fijo.
+Consideremos una placa rectangular de $2\times1$ con pivote en el
+origen. Buscamos una aplicación $T\colon\R^2\to\R^2$ que lleve cada
+punto de la placa a su posición después de un giro antihorario de
+ángulo $\theta$.
+
+En la figura~\ref{fig:rotacion-placa}, siga el arco punteado desde
+$\mathbf{x}$ hasta $T(\mathbf{x})$ para ver el giro antihorario de ángulo
+$\theta$. En coordenadas, la regla de rotación se escribe
+\[
+    T(x,y)=(x\cos\theta-y\sin\theta,\;x\sin\theta+y\cos\theta).
+\]
+Los coeficientes de $x$ e $y$ en la primera y la segunda coordenada de
+$T(x,y)$ forman, respectivamente, las filas de la \textbf{matriz de rotación}
+\[
+    R_\theta=\begin{pmatrix}
+        \cos\theta&-\sin\theta\\
+        \sin\theta&\cos\theta
+    \end{pmatrix}.
+\]
+Como producto matriz-vector, la regla se escribe
+$T(x,y)^{\mathsf{T}}=R_\theta(x,y)^{\mathsf{T}}$.
+El superíndice $\mathsf{T}$ indica la transposición del par a un vector columna.
+
+\Needspace{11\baselineskip}
+\begin{center}
+    \captionsetup{type=figure}
+    \begin{tikzpicture}[scale=1.05, >=Stealth]
+        % Ejes coordenados
+        \draw[->, thick, black!70] (-0.8, 0) -- (3.0, 0) node[right] {$x$};
+        \draw[->, thick, black!70] (0, -0.5) -- (0, 2.6) node[above] {$y$};
+        \coordinate (O) at (0,0);
+
+        % Placa original (2 x 1)
+        \fill[colordef!12, draw=colordef, thick] (0,0) rectangle (2,1);
+        \coordinate (P) at (2,1);
+
+        % Placa rotada 30 grados
+        \begin{scope}[rotate=30]
+            \fill[orange!18, draw=orange!80!black, thick, fill opacity=0.8] (0,0) rectangle (2,1);
+            \coordinate (Pp) at (2,1);
+            \coordinate (bordeRotado) at (0,0.9);
+        \end{scope}
+
+        % Rótulos exteriores
+        \draw[colordef] (2,0.3) -- (2.45,0.3)
+            node[right, font=\small] {Pieza original};
+        \draw[orange!80!black] (bordeRotado) -- ++(-0.45,0)
+            node[left, font=\small] {Pieza rotada};
+
+        % Arco de trayectoria del vértice P a Pp
+        \draw[dashed, gray!80, ->] (P) arc[start angle=26.565, end angle=56.565, radius=2.236];
+
+        % Vectores de posición x y T(x)
+        \draw[->, very thick, colordef] (O) -- (P) node[right, pos=1.02] {$\mathbf{x}=(2,1)$};
+        \draw[->, very thick, orange!85!black] (O) -- (Pp) node[above right] {$T(\mathbf{x})$};
+
+        % Ángulo de rotación theta
+        \pic[draw=orange!80!black, ->, angle radius=1.05cm, angle eccentricity=1.22, "$\theta$"] {angle = P--O--Pp};
+
+        % Origen
+        \fill[black] (O) circle (1.2pt) node[below left] {$O$};
+    \end{tikzpicture}
+    \caption{Rotación de la placa alrededor del origen.}
+    \label{fig:rotacion-placa}
+\end{center}
+
+\Needspace{3\baselineskip}
+\begin{ejem}[Rotación de un vértice]
+    Al girar la placa $30^\circ$ ($\pi/6$ radianes), el vértice
+    $(2,1)$ de la figura pasa a la posición
+    \[
+        T(2,1)
+        =\left(2\frac{\sqrt{3}}{2}-\frac12,\;
+            2\frac12+\frac{\sqrt{3}}{2}\right)
+        =\left(\sqrt{3}-\frac12,\;1+\frac{\sqrt{3}}{2}\right)
+        \approx (1{,}23;\;1{,}87).
+    \]
+\end{ejem}
+
+\Needspace{14\baselineskip}
 \subsection{Linealidad}
 
 La proyección ortogonal de la clase anterior es una función de $V$ en
 $W$. Veremos si conserva la suma y la multiplicación por escalares.
 
 \begin{defi}[Aplicación (transformación) lineal]
-    Sean $E$ y $F$ espacios vectoriales sobre el mismo cuerpo $\K$.
-    Se dice que $T\colon E\to F$ es una \textbf{aplicación lineal}
-    o \textbf{transformación lineal} si, para todos $u,v\in E$ y
-    $\alpha\in\K$, satisface estas dos propiedades:
-    \begin{enumerate}
+    Sean $V$ y $W$ espacios vectoriales. Una aplicación $T\colon V\to W$
+    es \textbf{lineal} si para todo $u,v\in V$ y $\alpha\in\R$ cumple:
+    \begin{enumerate}[itemsep=2pt]
         \item \textbf{Aditividad.} $T(u+v)=T(u)+T(v)$.
         \item \textbf{Homogeneidad.} $T(\alpha u)=\alpha T(u)$.
     \end{enumerate}
+    $\mathcal{L}(V,W)$ denota el conjunto de todas las aplicaciones lineales de $V$ en $W$.
 \end{defi}
 
-La suma y el producto por escalar se toman en $E$ dentro de $T$ y
-en $F$ entre las imágenes. Las dos propiedades equivalen a
+La suma y el producto por escalar se toman en $V$ dentro de $T$ y
+en $W$ entre las imágenes. Las dos propiedades equivalen a
 \[
     T(\alpha u+\beta v)=\alpha T(u)+\beta T(v)
-    \qquad (u,v\in E,\ \alpha,\beta\in\K).
+    \qquad (u,v\in V,\ \alpha,\beta\in\R).
 \]
-Denotamos por $\mathscr{L}(E,F)$ el conjunto de estas aplicaciones.
 
 \begin{ejem}[Aplicaciones identidad y nula]
-    La identidad $\operatorname{Id}_E\colon E\to E$ envía $u$ a $u$
-    y la aplicación nula $Z\colon E\to F$ envía cada $u$ a $0_F$.
-    Ambas son aditivas y homogéneas.
+    La identidad $\operatorname{Id}_V\colon V\to V$ envía $u$ a $u$
+    y la aplicación nula $Z\colon V\to W$ envía cada $u$ a $0_W$.
+    Ambas son aditivas y homogéneas, así que $\operatorname{Id}_V\in \mathcal{L}(V,V)$
+    y $Z\in \mathcal{L}(V,W)$.
 \end{ejem}
 
 \begin{ejem}[Verificación de las dos propiedades]
@@ -57,26 +142,46 @@ Denotamos por $\mathscr{L}(E,F)$ el conjunto de estas aplicaciones.
             &= (\alpha a,\alpha a-\alpha b,\alpha c)
              =\alpha(a,a-b,c)=\alpha T(u).
     \end{align*}
-    Por tanto, $T$ es lineal. Por ejemplo, $T(1,-2,3)=(1,3,3)$.
+    Por tanto, $T\in \mathcal{L}(\R^3,\R^3)$. Por ejemplo, $T(1,-2,3)=(1,3,3)$.
 \end{ejem}
 
-\begin{obs}[La imagen del vector cero]
-    Si $T$ es lineal, al tomar $\alpha=0$ se obtiene
-    $T(0_E)=T(0u)=0T(u)=0_F$. Si una función envía el cero a un vector
-    distinto de cero, esta única evaluación basta para descartar la linealidad.
-\end{obs}
+\begin{teo}[Propiedades de las aplicaciones lineales]
+    Sea $T\in \mathcal{L}(V,W)$. Entonces se cumple lo siguiente.
+    \begin{enumerate}[nosep]
+        \item $T(0_V)=0_W$.
+        \item $T(u-v)=T(u)-T(v)$ para todos $u,v\in V$.
+        \item Para $n\geq 1$, $v_1,\ldots,v_n\in V$ y
+            $\alpha_1,\ldots,\alpha_n\in\R$, se cumple
+            \setlength{\abovedisplayskip}{3pt}
+            \setlength{\belowdisplayskip}{3pt}
+            \[
+                T\left(\sum_{i=1}^{n}\alpha_i v_i\right)
+                =\sum_{i=1}^{n}\alpha_i T(v_i).
+            \]
+    \end{enumerate}
+\end{teo}
+
+Para el primer ítem se usa $T(0u)=0T(u)$ y para el segundo,
+$u-v=u+(-1)v$. El tercero sigue por aditividad y homogeneidad.
 
 \Needspace{7\baselineskip}
 \begin{ejem}[Cómo descartar la linealidad]
-    La función $S\colon\R^2\to\R^2$ dada por $S(x,y)=(x+1,y)$
+    La aplicación $S\colon\R^2\to\R^2$ dada por $S(x,y)=(x+1,y)$
     incumple la condición anterior, pues $S(0,0)=(1,0)$.
-    La función $Q\colon\R^2\to\R$ dada por $Q(x,y)=xy$ sí cumple
+    La aplicación $Q\colon\R^2\to\R$ dada por $Q(x,y)=xy$ sí cumple
     $Q(0,0)=0$, pero falla la aditividad. Para $u=(1,0)$ y $v=(0,1)$,
     se tiene $Q(u+v)=1$ y $Q(u)+Q(v)=0$.
 \end{ejem}
 
 \Needspace{7\baselineskip}
-\subsection*{Ejercicios}
+\begingroup
+\titleformat{name=\section,numberless}[display]
+    {\vspace*{-1mm}\bfseries\scshape\centering}
+    {}{1ex}
+    {\color{colordef}\large\titlerule\vspace{.05ex}}
+    [\color{colordef}\vspace{.2ex}\titlerule]
+\section*{Ejercicios}
+\endgroup
 
 Para cada transformación cuya linealidad se pide decidir, verifique las dos
 propiedades de la definición o exhiba un contraejemplo concreto.
@@ -84,11 +189,11 @@ propiedades de la definición o exhiba un contraejemplo concreto.
 \begin{ejer}[Evaluación y verificación en coordenadas]
     Sea $T\colon\R^3\to\R^2$ dada por $T(x,y,z)=(x-2z,y-z)$.
     Calcule $T(0,0,0)$, $T(-1,2,3)$ y $T(0,-6,1)$.
-    Demuestre que $T$ es lineal.
+    Demuestre que $T\in \mathcal{L}(\R^3,\R^2)$.
 \end{ejer}
 
 \begin{ejer}[Linealidad y contraejemplos]
-    Decida cuáles de las siguientes funciones son lineales.
+    Decida cuáles de las siguientes aplicaciones son lineales.
     \begin{enumerate}
         \item $A\colon\R^2\to\R^2$, $A(x,y)=(x+y,x-y)$.
         \item $B\colon\R^2\to\R$, $B(x,y)=2x-y+1$.
@@ -110,14 +215,14 @@ propiedades de la definición o exhiba un contraejemplo concreto.
     $P\colon\R^2\to W$, $P(v)=\proy_W(v)$.
     \begin{enumerate}
         \item Use la fórmula de la clase anterior para escribir $P(x,y)$.
-        \item Verifique que $P$ es lineal.
+        \item Verifique que $P\in \mathcal{L}(\R^2,W)$.
         \item Calcule $P(3,4)$ y $P(-1,2)$, y explique por qué el segundo
             resultado es el vector cero.
     \end{enumerate}
 \end{ejer}
 
 \begin{ejer}[Imágenes de combinaciones lineales]
-    Sea $T\colon\R^2\to\R^2$ lineal, con $T(1,0)=(2,-1)$ y
+    Sea $T\in \mathcal{L}(\R^2,\R^2)$ tal que $T(1,0)=(2,-1)$ y
     $T(0,1)=(1,3)$. Calcule $T(3,-2)$ escribiendo $(3,-2)$ como
     combinación lineal de $(1,0)$ y $(0,1)$. Use la misma idea
     para determinar $T(x,y)$.
