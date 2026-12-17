@@ -2,33 +2,106 @@
 \input{estilo_talleres.tex}
 \title[Taller 02 · U-Net]{Segmentación de imágenes con U-Net}
 \subtitle{De la clasificación al ajuste fino y nnU-Net}
+
+\usepackage{listings}
+\lstset{language=Python,basicstyle=\ttfamily\small,keywordstyle=\bfseries\color{verde},
+ columns=fullflexible,keepspaces=true,showstringspaces=false,
+ backgroundcolor=\color{fondo!5},frame=single,rulecolor=\color{fondo!18},framesep=5pt}
+\tikzset{mapa/.style={draw=fondo,fill=verde!10,minimum width=1.6cm,minimum height=1cm,align=center,font=\small}}
+\newcommand{\notafig}{\par\smallskip{\scriptsize Fantoma y máscaras didácticos. No son TC reales ni resultados de entrenamiento.}}
+\AtBeginSection[]{\begin{frame}[plain]\vfill
+{\small TALLER 02 · SEGMENTACIÓN DE IMÁGENES\par}\vspace{5mm}
+{\LARGE\bfseries\insertsection\par}\vspace{3mm}
+{\color{naranja}\rule{.25\textwidth}{1.2pt}}\vfill\end{frame}}
 \begin{document}
-\portada{TALLER 02 · TALLER 17 DEL CURSO}
+\portada{TALLER 02}
+
+\begin{frame}{Motivación del taller}
+\begin{columns}[T,onlytextwidth]
+\column{.45\textwidth}\textbf{\textcolor{verde}{Del taller 01 al taller 02}}
+\begin{itemize}\item Conservamos convoluciones, lotes y el ciclo de entrenamiento.
+\item Cambiamos la etiqueta de imagen por una máscara espacial.\end{itemize}
+\column{.51\textwidth}\textbf{Objetivos}
+\begin{itemize}\item Interpretar entrada y salida de segmentación.
+\item Recorrer encoder, decoder y skips de U-Net.
+\item Entrenar y ajustar pesos preentrenados.
+\item Evaluar errores y comprender qué automatiza nnU-Net.\end{itemize}
+\end{columns}
+\vspace{5mm}\pregunta{Pregunta del taller}{¿Cómo aprender a dibujar el órgano y comprobar si la máscara es correcta?}
+\end{frame}
+
+\section{De la clasificación a la segmentación}
 \begin{frame}{De clasificación a segmentación}
-En MNIST: $X\in\mathbb R^{N\times1\times28\times28}$ y logits $N\times10$.
-En segmentación: $X\in\mathbb R^{N\times C\times H\times W}$ y logits $N\times K\times H\times W$.
-Cada posición conserva una correspondencia con la imagen. La etiqueta de entrenamiento es una máscara anotada.
+
+\begin{columns}[c,onlytextwidth]
+\column{.44\textwidth}
+\textbf{Taller 01: una clase por imagen}
+\begin{itemize}\item Entrada MNIST: $(N,1,28,28)$.
+\item Salida: $(N,10)$ logits.
+\item Softmax y clase de mayor puntuación.\end{itemize}
+\medskip\textbf{Taller 02: una clase por píxel}
+\begin{itemize}\item Entrada TC: $(N,1,H,W)$.
+\item Salida binaria: $(N,1,H,W)$ logits.
+\item Sigmoide y umbral por píxel.\end{itemize}
+\column{.52\textwidth}
+\includegraphics[width=\linewidth]{figures/taller02/entrada_mascara.png}\notafig
+\end{columns}
+\vspace{3mm}\pregunta{Predicción inicial}{¿Por qué diez puntuaciones no bastan para dibujar el contorno de un órgano?}
 \end{frame}
 \begin{frame}{¿Qué tipo de segmentación?}
-Semántica: clase por píxel. Instancias: identifica objetos individuales de una clase.
-Panóptica: combina clases e instancias. Aquí hacemos segmentación semántica binaria: bazo o fondo en cortes 2D de una TC 3D.
-No distinguimos instancias ni usamos el volumen completo como entrada.
+
+\centering\includegraphics[width=.94\linewidth,height=2.7cm,keepaspectratio]{figures/taller02/tipos_segmentacion.png}
+\begin{itemize}\item \textbf{Semántica:} etiqueta la clase de cada píxel.
+\item \textbf{Instancias:} distingue objetos individuales de la misma clase.
+\item \textbf{Panóptica:} combina clases de regiones y objetos con sus instancias.\end{itemize}
+\pregunta{Nuestro problema}{Asignamos bazo o fondo: segmentación semántica binaria sobre cortes 2D.}
 \end{frame}
 \begin{frame}{Entrada, salida y activaciones}
-Capas internas: ReLU, $\max(0,z)$. Clasificación multiclase: softmax sobre clases.
-Segmentación binaria: un logit por píxel y sigmoide $p=1/(1+e^{-z})$.
-Multiclase excluyente: $K$ logits y softmax por píxel; etiqueta entera $N\times H\times W$.
-Multietiqueta: $K$ sigmoides independientes. El fondo es explícito en multiclase.
+
+\centering\includegraphics[width=.77\linewidth,height=2.6cm,keepaspectratio]{figures/taller02/activaciones.png}
+\begin{center}\small\begin{tabular}{lll}\toprule
+Tarea & Salida por imagen & Interpretación\\\midrule
+Clasificación multiclase & $K$ logits & Softmax entre clases\\
+Segmentación binaria & $1\times H\times W$ & Sigmoide por píxel\\
+Segmentación multiclase & $K\times H\times W$ & Softmax por píxel\\
+Segmentación multietiqueta & $K\times H\times W$ & Sigmoides independientes\\\bottomrule
+\end{tabular}\end{center}
+\small En la variante multiclase excluyente, una de las clases puede representar el fondo.
 \end{frame}
+\section{Convoluciones y arquitectura U-Net}
 \begin{frame}{Recuerdo: capa convolucional}
-Un kernel recorre vecindarios y comparte pesos. Una convolución $3\times3$, de 1 a 8 canales, tiene $(3\cdot3\cdot1+1)8=80$ parámetros.
-Con stride 1 y padding 1 conserva $H,W$. ReLU añade no linealidad; pooling reduce resolución.
-Una CNN clasificadora termina en un vector; una segmentadora conserva o reconstruye la rejilla.
+
+\begin{columns}[c,onlytextwidth]
+\column{.52\textwidth}\centering
+\begin{tikzpicture}[node distance=6mm]
+\node[capa](x){$X=\begin{bmatrix}0&1&0\\0&1&0\\0&1&1\end{bmatrix}$};
+\node[capa,right=of x](k){$K=\begin{bmatrix}1&-1\\1&-1\end{bmatrix}$};
+\node[salida,below=9mm of k](m){$M=\begin{bmatrix}-2&2\\-2&1\end{bmatrix}$};
+\draw[flecha](x)--(k);\draw[flecha](k)--(m);
+\node[below=4mm of x,align=center,font=\small]{Stride 1\\Sin padding\\Sesgo 0};
+\end{tikzpicture}
+\column{.44\textwidth}
+\begin{itemize}\item El mismo kernel recorre todos los parches.
+\item Cada filtro produce un mapa espacial.
+\item ReLU transforma las respuestas; pooling reduce su resolución.\end{itemize}
+\end{columns}
+\vspace{4mm}\pregunta{Recuerdo del taller 01}{Una convolución $3\times3$, de 1 a 8 canales: ¿cuántos pesos y sesgos? $(3\cdot3\cdot1+1)8=80$.}
 \end{frame}
 \begin{frame}{U-Net: contexto y localización}
-El encoder reduce resolución y aumenta canales. El cuello de botella representa contexto.
-El decoder aumenta resolución y refina mapas. Las skip connections concatenan características del encoder a igual escala.
-Una convolución $1\times1$ produce los logits finales. Recuperar resolución por interpolación sola no recupera detalle perdido.
+
+\begin{center}\begin{tikzpicture}[node distance=8mm]
+\node[capa](x){Imagen\\$H\times W$};
+\node[capa,right=of x](e){Encoder\\Reducir};
+\node[capa,right=of e](b){Contexto\\Cuello};
+\node[capa,right=of b](d){Decoder\\Expandir};
+\node[salida,right=of d](y){Logits\\$H\times W$};
+\foreach \a/\b in {x/e,e/b,b/d,d/y}{\draw[flecha](\a)--(\b);}
+\draw[-{Latex},thick,naranja](e.north) to[bend left=32] node[above]{\small Conexiones entre escalas} (d.north);
+\end{tikzpicture}\end{center}
+\begin{itemize}\item El encoder construye contexto reduciendo la rejilla.
+\item El decoder recupera resolución y combina mapas del encoder.
+\item Una convolución $1\times1$ convierte los mapas finales en logits.\end{itemize}
+\pregunta{Localización}{¿Qué detalles del contorno pueden perderse al reducir repetidamente la resolución?}
 \end{frame}
 \begin{frame}{La forma de U: contraer y expandir}
 \begin{center}
@@ -46,68 +119,193 @@ Una convolución $1\times1$ produce los logits finales. Recuperar resolución po
 \end{tikzpicture}\par\small Esquema reducido didáctico; canales sin eje de lote. No es ResNet18.
 \end{center}
 \end{frame}
-\begin{frame}{Leer las skip connections}
-Si el decoder tiene $N\times32\times64\times64$ y el encoder $N\times16\times64\times64$, la concatenación tiene $N\times48\times64\times64$.
-Las convoluciones siguientes mezclan esos canales. No es una suma residual.
-Nuestra variante usa ResNet18 y padding; difiere de la U-Net original con convoluciones válidas y recortes.
+
+\begin{frame}{La U-Net del cuaderno: encoder ResNet18}
+\begin{center}\small\begin{tabular}{lrrrrrr}\toprule
+Nivel & Entrada & 1 & 2 & 3 & 4 & 5\\\midrule
+Canales & 3 & 64 & 64 & 128 & 256 & 512\\
+Resolución & $128^2$ & $64^2$ & $32^2$ & $16^2$ & $8^2$ & $4^2$\\\bottomrule
+\end{tabular}\end{center}
+\begin{center}\begin{tikzpicture}[node distance=5mm,every node/.append style={font=\small}]
+\node[capa](a){$4^2$};\node[capa,right=of a](b){$8^2$};\node[capa,right=of b](c){$16^2$};
+\node[capa,right=of c](d){$32^2$};\node[capa,right=of d](e){$64^2$};\node[salida,right=of e](f){$128^2$};
+\foreach \x/\y in {a/b,b/c,c/d,d/e,e/f}{\draw[flecha](\x)--(\y);}
+\node[below=5mm of c,align=center]{Decoder: aumentar resolución y combinar características};
+\end{tikzpicture}\end{center}
+\small La imagen de TC se repite en tres canales. El decoder usa 64, 32, 16, 8 y 8 canales; la cabeza produce un logit por píxel.
 \end{frame}
+
+\begin{frame}{Leer las skip connections}
+
+\begin{center}\begin{tikzpicture}[node distance=8mm]
+\node[mapa](e){Encoder\\$16\times64\times64$};
+\node[mapa,below=of e](d){Decoder\\$32\times64\times64$};
+\node[salida,right=12mm of e,yshift=-9mm](c){Concatenar canales\\$48\times64\times64$};
+\node[capa,right=of c](f){Conv + ReLU\\Mezclar mapas};
+\draw[-{Latex},thick,naranja](e)--(c);\draw[flecha](d)--(c);\draw[flecha](c)--(f);
+\end{tikzpicture}\end{center}
+\begin{itemize}\item Altura y ancho coinciden. Los canales se suman: $16+32=48$.
+\item Se conservan tanto detalles tempranos como contexto del decoder.
+\item La concatenación de U-Net difiere de la suma de una conexión residual.\end{itemize}
+\pregunta{Comprueba la forma}{¿Se podrían concatenar directamente mapas de $64\times64$ y $32\times32$ sobre el eje de canales?}
+\end{frame}
+\section{Datos, pérdidas y evaluación}
 \begin{frame}{Datos: TC y máscaras alineadas}
-Ventana $[-150,250]$ HU y escalado a $[0,1]$. Resolución $128\times128$.
-Interpolación bilineal para intensidades y vecino más cercano para máscaras.
-Repetimos el canal tres veces y normalizamos con media y desviación de ImageNet.
-Una transformación geométrica debe aplicarse a imagen y máscara conjuntamente.
+
+\centering\includegraphics[width=.85\linewidth]{figures/taller02/entrada_mascara.png}\notafig
+\begin{itemize}\item TC real del taller: ventana $[-150,250]$ HU y escala $[0,1]$.
+\item Imagen: interpolación bilineal. Máscara: vecino más cercano.
+\item Rejilla $128\times128$. Repetimos el canal tres veces para el encoder ImageNet.\end{itemize}
 \end{frame}
 \begin{frame}{Separar por paciente}
-Usamos 8 pacientes de entrenamiento, 2 de validación y 2 de prueba.
-Cortes vecinos de un paciente no deben repartirse entre conjuntos.
-Muestreamos hasta 8 cortes positivos y 2 negativos por caso: esto modifica la distribución.
-La evaluación describe estos cortes y no una segmentación volumétrica completa.
+
+\begin{center}\begin{tikzpicture}[node distance=8mm]
+\node[capa](a){12 pacientes\\anotados};
+\node[capa,right=20mm of a,yshift=14mm](b){8 entrenamiento};
+\node[capa,right=20mm of a](c){2 validación};
+\node[salida,right=20mm of a,yshift=-14mm](d){2 prueba};
+\node[right=10mm of b,font=\small](bb){Ajustar pesos};
+\node[right=10mm of c,font=\small]{Elegir checkpoint y umbral};
+\node[right=10mm of d,font=\small]{Evaluación final};
+\foreach \b in {b,c,d}{\draw[flecha](a)--(\b);}
+\end{tikzpicture}\end{center}
+\pregunta{Evitar fuga de información}{Dos cortes vecinos comparten anatomía. ¿Qué ocurriría si uno estuviera en entrenamiento y otro en prueba?}
+\smallskip\small Hasta 8 cortes positivos y 2 negativos por paciente: muestra didáctica enriquecida, no un estudio completo.
 \end{frame}
 \begin{frame}{Pérdidas de segmentación}
-BCE binaria: $L=-\frac1M\sum_i[y_i\log p_i+(1-y_i)\log(1-p_i)]$.
-Soft Dice: $D_s=(2\sum_i p_i y_i+\epsilon)/(\sum_i p_i+\sum_i y_i+\epsilon)$.
-Usamos $L=0.5L_{BCE}+0.5(1-D_s)$, promediando soft Dice por imagen.
-PyTorch recibe logits en BCEWithLogitsLoss; no aplicar sigmoide antes. Multiclase: CrossEntropyLoss con logits.
+
+\begin{columns}[c,onlytextwidth]
+\column{.51\textwidth}
+\textbf{BCE: acierto por píxel}
+\[L_{BCE}=-\frac1M\sum_i[y_i\log p_i+(1-y_i)\log(1-p_i)]\]
+\textbf{Soft Dice: solapamiento diferenciable}
+\[D_s=\frac{2\sum_i p_i y_i+\epsilon}{\sum_i p_i+\sum_i y_i+\epsilon}\]
+\[L=0.5L_{BCE}+0.5(1-D_s)\]
+\column{.45\textwidth}\centering
+\includegraphics[width=\linewidth]{figures/taller02/probabilidad.png}\notafig
+\small Durante el entrenamiento usamos probabilidades continuas en soft Dice; el umbral se aplica al evaluar.
+\end{columns}
+\smallskip\pregunta{En PyTorch}{La red entrega logits. BCEWithLogitsLoss incorpora la sigmoide: no aplicarla antes.}
 \end{frame}
 \begin{frame}{Métricas: solapamiento y errores}
-$Dice=2TP/(2TP+FP+FN)$; $IoU=TP/(TP+FP+FN)$.
-Con 12 píxeles reales, 10 predichos y 8 comunes: Dice $16/22=0.727$, IoU $8/14=0.571$.
-Precisión $TP/(TP+FP)$ y sensibilidad $TP/(TP+FN)$ distinguen errores.
-La exactitud puede ser alta prediciendo solo fondo. Definimos Dice=1 si ambas máscaras están vacías.
+
+\centering\includegraphics[width=.8\linewidth]{figures/taller02/dice_ejemplo.png}
+\begin{columns}[T,onlytextwidth]
+\column{.48\textwidth}\[Dice=\frac{2TP}{2TP+FP+FN}=\frac{16}{22}\approx0.73\]
+\column{.48\textwidth}\[IoU=\frac{TP}{TP+FP+FN}=\frac8{14}\approx0.57\]
+\end{columns}
+\pregunta{Discusión}{Si el fondo ocupa el 97\% de la imagen, ¿qué exactitud obtiene una máscara vacía? ¿Qué Dice obtiene si hay órgano en la referencia?}
 \end{frame}
+
+\begin{frame}{Localizar falsos positivos y falsos negativos}
+\centering\includegraphics[width=.93\linewidth,height=2.8cm,keepaspectratio]{figures/taller02/errores.png}\notafig
+\begin{columns}[T,onlytextwidth]\column{.48\textwidth}\textbf{FP: sobra máscara}\par Se asigna órgano donde la referencia indica fondo.
+\column{.48\textwidth}\textbf{FN: falta máscara}\par Se omite una región del órgano anotado.\end{columns}
+\vspace{3mm}\pregunta{Interpretación}{Localiza ambos errores. ¿Un Dice global permite saber en qué borde falla el modelo?}
+\end{frame}
+
 \begin{frame}{Entrenar y seleccionar}
-Por lote: forward, pérdida, zero\_grad, backward y step.
-train() activa comportamiento de entrenamiento; eval() cambia BatchNorm y dropout.
-Validación sin gradientes selecciona checkpoint y umbral. Prueba se usa al final.
-Sumamos intersecciones por paciente y promediamos Dice por paciente; medimos además cortes de fondo con algún falso positivo.
+
+\begin{center}\begin{tikzpicture}[node distance=7mm]
+\node[capa](x){Lote y máscara};\node[capa,right=of x](m){U-Net};
+\node[capa,right=of m](z){Logits};\node[salida,right=of z](l){BCE + soft Dice};
+\foreach \a/\b in {x/m,m/z,z/l}{\draw[flecha](\a)--(\b);}
+\draw[-{Latex},thick,naranja](l.south) to[bend left=30] node[below]{\small backward() y actualización con Adam} (m.south);
+\end{tikzpicture}\end{center}
+\begin{enumerate}\item Entrenamiento: ajustar pesos usando lotes y máscaras.
+\item Validación sin gradientes: elegir checkpoint y umbral.
+\item Prueba: Dice agregado por paciente y ejemplos de errores.\end{enumerate}
+\small Reportamos también cortes de fondo con algún falso positivo. Si ambas máscaras están vacías, definimos Dice=1.
 \end{frame}
+\section{Transferencia e implementación en PyTorch}
 \begin{frame}{Transferencia y fine tuning}
-Inicializar al azar entrena todos los pesos desde cero. Transferencia reutiliza pesos aprendidos.
-Primero congelamos el encoder y entrenamos el decoder (3 épocas, LR $10^{-3}$).
-Después descongelamos layer4 (2 épocas): LR $10^{-5}$ en encoder y $10^{-4}$ en decoder.
-BatchNorm del encoder permanece en eval(). El encoder es preentrenado; el decoder comienza al azar. No se garantiza mejora.
+
+\begin{center}\begin{tikzpicture}[node distance=8mm]
+\node[capa](e){Encoder congelado\\ImageNet};
+\node[salida,right=of e](d){Decoder entrenable\\Inicialización aleatoria};
+\node[capa,below=12mm of e](f){Encoder: layer4 entrenable\\LR $10^{-5}$};
+\node[salida,right=of f](g){Decoder entrenable\\LR $10^{-4}$};
+\draw[flecha](e)--(d);\draw[flecha](f)--(g);
+\draw[flecha](e)--node[left,font=\small]{Descongelar}(f);
+\node[right=5mm of d,font=\small,align=left]{Etapa 1\\3 épocas · LR $10^{-3}$};
+\node[right=5mm of g,font=\small,align=left]{Etapa 2\\2 épocas};
+\end{tikzpicture}\end{center}
+\begin{itemize}\item El preentrenamiento pertenece al encoder; el decoder aprende las máscaras.
+\item BatchNorm del encoder permanece en eval(). No se garantiza una mejora.\end{itemize}
+\pregunta{Antes de ejecutar}{¿Qué parámetros recibirán gradientes en cada etapa?}
 \end{frame}
 \begin{frame}{¿De dónde salen los pesos?}
-Torchvision ofrece arquitecturas y pesos mediante weights; las transformaciones dependen de esos pesos.
-Segmentation Models PyTorch construye U-Net con encoder ImageNet. Hugging Face Hub aloja pesos, configuración y fichas; la carga depende de la biblioteca.
-Revisar tarea, canales, clases, modalidad, licencia y datos usados. Un modelo de fotografías no segmenta automáticamente un órgano.
+
+\begin{columns}[T,onlytextwidth]
+\column{.31\textwidth}\textbf{Torchvision}\par\smallskip
+Arquitecturas y pesos seleccionados mediante \texttt{weights}.\par\medskip
+\textcolor{verde}{Descarga y caché}\par Transformaciones asociadas a cada peso.
+\column{.31\textwidth}\textbf{SMP}\par\smallskip
+Construye U-Net y otras redes de segmentación.\par\medskip
+\textcolor{verde}{Encoder ImageNet}\par Decoder nuevo para nuestra tarea.
+\column{.31\textwidth}\textbf{Hugging Face Hub}\par\smallskip
+Aloja modelos, configuraciones y fichas.\par\medskip
+\textcolor{verde}{Carga según biblioteca}\par No todos admiten \texttt{from\_pretrained}.
+\end{columns}
+\vspace{6mm}\pregunta{Leer la ficha}{Revisa modalidad, clases, canales, preprocesamiento, datos de entrenamiento y licencia. ¿Un modelo de fotografías sirve directamente para TC?}
 \end{frame}
 \begin{frame}{Guardar y volver a cargar}
-state\_dict contiene tensores de parámetros y buffers. Hay que reconstruir la arquitectura compatible y cargar sus pesos.
-Guardar también versiones, normalización, ventana, clases, umbral y particiones.
-Para adaptar clases puede ser necesario reemplazar la cabeza. Si cambiamos pesos entrenables, el optimizador debe incluirlos.
-Congelar pesos no fija por sí solo las estadísticas de BatchNorm.
+
+\begin{center}\begin{tikzpicture}[node distance=8mm]
+\node[capa](a){Arquitectura\\compatible};\node[capa,right=of a](b){state\_dict\\Pesos y buffers};
+\node[salida,right=of b](c){Mismo preprocesamiento\\y umbral};
+\draw[flecha](a)--(b);\draw[flecha](b)--(c);
+\end{tikzpicture}\end{center}
+\begin{itemize}\item Guardar versiones, ventana, normalización, clases y particiones.
+\item Al cambiar clases puede ser necesario reemplazar la cabeza.
+\item Al descongelar parámetros, incluirlos en el optimizador.
+\item Congelar parámetros no fija las estadísticas de BatchNorm.\end{itemize}
 \end{frame}
+\begin{frame}[fragile]{Pesos y U-Net en PyTorch}
+
+\begin{lstlisting}
+from torchvision.models import resnet18, ResNet18_Weights
+red = resnet18(weights=ResNet18_Weights.IMAGENET1K_V1)
+import segmentation_models_pytorch as smp
+modelo = smp.Unet(
+    "resnet18", encoder_weights="imagenet",
+    in_channels=3, classes=1, activation=None,
+    decoder_channels=(64, 32, 16, 8, 8),
+)
+modelo.encoder.requires_grad_(False)
+\end{lstlisting}
+\pregunta{Localiza en el código}{¿Dónde se eligen los pesos, el número de clases y la salida de logits sin activación?}
+\end{frame}
+\section{Qué automatiza nnU-Net}
 \begin{frame}{nnU-Net: qué configura}
-Extrae una huella de tamaños, espaciado e intensidades. Planifica normalización, remuestreo, tamaño de patch y topología.
-Combina decisiones fijas, reglas dependientes de datos y selección empírica por validación.
-Incluye entrenamiento, aumentos, pérdidas, inferencia y posprocesado. No es un checkpoint universal ni una única arquitectura fija.
+
+\begin{columns}[T,onlytextwidth]
+\column{.46\textwidth}\textbf{Propiedades de los datos}
+\begin{itemize}\item Tamaños de imagen y volumen.
+\item Espaciado físico de los vóxeles.
+\item Intensidades y modalidades.\end{itemize}
+\column{.50\textwidth}\textbf{Decisiones del sistema}
+\begin{itemize}\item Normalización y remuestreo.
+\item Tamaño de patch, profundidad, kernels y strides.
+\item Entrenamiento, validación y posprocesado.\end{itemize}
+\end{columns}
+\vspace{5mm}\pregunta{Idea central}{nnU-Net convierte propiedades de los datos en un procedimiento de segmentación. No es un checkpoint universal ni una única arquitectura fija.}
 \end{frame}
 \begin{frame}{nnU-Net: forma y arquitectura}
-Puede configurar U-Net 2D con tensores $N,C,H,W$ o 3D con $N,C,D,H,W$.
-Conserva encoder, decoder y skips; adapta profundidad, kernels, strides y patches a datos y memoria.
-Puede usar 3D a baja resolución y una cascada de refinamiento cuando el tamaño lo justifica.
-La arquitectura exacta depende del plan y del preset; no toda configuración aparece para todo conjunto.
+
+\begin{columns}[c,onlytextwidth]
+\column{.45\textwidth}\centering
+\begin{tikzpicture}
+\foreach \i in {4,3,2,1,0}{\filldraw[fill=verde!10,draw=verde](.15*\i,.15*\i) rectangle ++(2.4,2.4);}
+\draw[naranja,very thick](0,0)rectangle(2.4,2.4);
+\node[below,align=center]at(1.5,-.3){\small 2D: un corte $H\times W$\\\small 3D: bloque $D\times H\times W$};
+\end{tikzpicture}
+\column{.51\textwidth}\begin{itemize}
+\item U-Net 2D: tensores $(N,C,H,W)$.
+\item U-Net 3D: tensores $(N,C,D,H,W)$ y convoluciones 3D.
+\item Puede planificar baja resolución y una cascada de refinamiento.
+\item Conserva encoder, decoder y skips; la topología depende del plan y preset.\end{itemize}
+\end{columns}
 \end{frame}
 \begin{frame}{nnU-Net: de los datos a una arquitectura}
 \centering
@@ -122,27 +320,33 @@ La arquitectura exacta depende del plan y del preset; no toda configuración apa
 \end{tikzpicture}
 \end{frame}
 \begin{frame}{nnU-Net: flujo de trabajo}
-Datos y dataset.json $\rightarrow$ huella y planes $\rightarrow$ preprocesamiento $\rightarrow$ entrenamiento por folds $\rightarrow$ selección $\rightarrow$ inferencia.
-La validación cruzada suele tener cinco folds; puede comparar configuraciones y ensembles.
-En clase explicamos el flujo; no ejecutamos el entrenamiento completo. La U-Net de nuestra práctica no ejecuta el sistema nnU-Net.
+
+\begin{center}\begin{tikzpicture}[node distance=7mm,every node/.append style={font=\small}]
+\node[capa](a){Datos y\\dataset.json};\node[capa,right=of a](b){Huella, planes y\\preprocesamiento};
+\node[capa,right=of b](c){Entrenamiento\\por folds};
+\node[capa,below=10mm of c](d){Comparar configuraciones\\y posprocesado};
+\node[salida,left=of d](e){Inferencia};
+\foreach \x/\y in {a/b,b/c,c/d,d/e}{\draw[flecha](\x)--(\y);}
+\end{tikzpicture}\end{center}
+\begin{itemize}\item Habitualmente usa validación cruzada de cinco folds.
+\item Puede comparar configuraciones y ensembles.
+\item En clase explicamos el sistema; el cuaderno ejecuta una U-Net con SMP.\end{itemize}
 \end{frame}
+\section{Práctica y entrega}
 \begin{frame}{Práctica y entrega}
-90 minutos en parejas: datos (15), arquitectura (15), entrenamiento y ajuste (25), evaluación (20), ficha y entrega (15).
-Entregar formas, curvas y configuración; umbral elegido en validación; Dice por paciente y líneas base; un fallo localizado; ficha de un modelo del Hub.
-Usar GPU si está disponible y registrar tiempos. Si falta conexión, ensayo simulado sin preentrenamiento: no representa transferencia ni desempeño en TC.
+
+\small\begin{center}\begin{tabular}{rl}\toprule
+Minutos de práctica & Actividad y evidencia\\\midrule
+0--15 & A: imagen, máscara, formas y separación por paciente\\
+15--30 & B: inspección del encoder y explicación de skips\\
+30--55 & C: entrenamiento, ajuste fino y curvas\\
+55--75 & D: umbral de validación, Dice por caso y error\\
+75--90 & E: ficha de modelo y entrega\\\bottomrule
+\end{tabular}\end{center}
+\pregunta{Entrega}{Cuaderno con respuestas A--E, configuración, tabla por paciente y una superposición interpretada.}
+\smallskip Usar GPU si está disponible y registrar tiempos. El modo simulado sin preentrenamiento permite ensayar el flujo; no mide desempeño en TC.
 \end{frame}
-\begin{frame}[fragile]{Pesos y U-Net en PyTorch}
-\begin{verbatim}
-from torchvision.models import resnet18, ResNet18_Weights
-red = resnet18(weights=ResNet18_Weights.IMAGENET1K_V1)
-import segmentation_models_pytorch as smp
-modelo = smp.Unet("resnet18", encoder_weights="imagenet",
-                 in_channels=3, classes=1, activation=None)
-modelo.encoder.requires_grad_(False)
-# El cuaderno usa un decoder mas pequeno.
-\end{verbatim}
-\pregunta{Discusión}{¿Qué pesos han aprendido a clasificar y cuáles deben aprender a dibujar máscaras?}
-\end{frame}
+
 \begin{frame}{Referencias para continuar}
 \small
 \href{https://arxiv.org/abs/1505.04597}{Ronneberger et al. (2015), U-Net}\par\medskip

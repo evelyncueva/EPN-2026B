@@ -1,5 +1,7 @@
 # Guía docente · Aprendizaje automático aplicado a imágenes
 
+**Presentación del taller 02 revisada:** 32 diapositivas con separadores de sección, columnas, preguntas y código con el formato del taller 01. Las figuras acompañan entrada/máscara, tipos de segmentación, activaciones, arquitectura, skips, pérdidas, métricas, errores, ajuste fino y nnU-Net. Los fantomas y las predicciones ilustrativas están identificados; no representan TC reales ni resultados de entrenamiento. Las figuras se regeneran con `presentacion/generar_figuras_taller02.py`; su descripción está en `presentacion/figures/taller02/README.md`.
+
 > **Actualización del taller 02 (17 del curso):** la versión vigente usa U-Net con encoder ResNet18, no la cabeza sobre MobileNetV2 descrita más abajo. Usar la [guía nueva](guia_taller02/Guia_UNet.pdf), la [presentación actualizada](presentacion/taller17_segmentacion_tc.pdf) y el [cuaderno](17-Taller-Segmentacion-TC.ipynb). Las indicaciones antiguas del taller 17 se conservan como antecedente y quedan sustituidas por este bloque y la guía nueva.
 >
 > Distribución: 80 minutos de presentación, 10 de pausa y 90 de práctica (A: datos 15; B: arquitectura 15; C: entrenamiento 25; D: evaluación 20; E: ficha y entrega 15). En Colab recomendar GPU e instalar con la primera celda. Preparar previamente el NPZ de MSD con su atribución. El encoder descarga pesos ImageNet; el decoder comienza al azar. No hay checkpoint docente incluido. Ensayar los tiempos en Colab con datos reales antes de clase.
