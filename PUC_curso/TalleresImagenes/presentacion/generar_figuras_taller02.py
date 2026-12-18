@@ -56,17 +56,43 @@ for ax, v, titulo in zip(axes, [np.maximum(0, z), 1/(1+np.exp(-z))], ['ReLU: cap
     ax.set_xlabel('Logit / preactivación z'); ax.set_title(titulo); ax.grid(alpha=.15)
 axes[1].axhline(.5, ls='--', color='#d65324'); fig.tight_layout(); guardar(fig, 'activaciones')
 
-fig, axes = plt.subplots(1, 3, figsize=(10, 3.6))
-obj1 = (x+.36)**2+(y+.05)**2 < .24**2
-obj2 = (x-.34)**2+(y-.12)**2 < .28**2
-escena = np.zeros((*x.shape, 3)) + .93
-escena[obj1 | obj2] = (.2, .45, .5)
-sem = (obj1 | obj2).astype(int)
-inst = obj1.astype(int)+2*obj2.astype(int)
-for ax, data, title, cmap in zip(axes, [escena, sem, inst], ['Dos objetos de una clase', 'Semántica: misma clase', 'Instancias: objetos distintos'], [None, ListedColormap(['#eeeeee','#087f6b']), ListedColormap(['#eeeeee','#087f6b','#d65324'])]):
-    ax.imshow(data, cmap=cmap, vmin=0, vmax=2 if title.startswith('Instancias') else 1)
-    ax.axis('off'); ax.set_title(title, fontsize=11, fontweight='bold')
-fig.tight_layout(); guardar(fig, 'tipos_segmentacion')
+# Una escena común permite comparar las tres formas de etiquetar píxeles.
+fig, axes = plt.subplots(1, 4, figsize=(10, 3.1))
+obj1 = (x + .36)**2 + (y + .05)**2 < .24**2
+obj2 = (x - .34)**2 + (y - .12)**2 < .28**2
+regiones = (y >= 0).astype(int)
+escena = regiones.copy()
+escena[obj1 | obj2] = 2
+sem = escena.copy()
+inst = obj1.astype(int) + 2 * obj2.astype(int)
+pan = regiones.copy()
+pan[obj1] = 2
+pan[obj2] = 3
+
+tejidos = ['#d6e7f5', '#f7dfa8']
+verde_celula = '#087f6b'
+naranja_celula = '#d65324'
+paneles_tipos = [
+    (escena, 'Imagen de entrada', ['#eeeeee', '#bfbfbf', '#686868'], ('', '')),
+    (sem, 'Semántica', tejidos + [verde_celula], ('C', 'C')),
+    (inst, 'Instancias', ['#eeeeee', verde_celula, naranja_celula], ('C1', 'C2')),
+    (pan, 'Panóptica', tejidos + [verde_celula, naranja_celula], ('C1', 'C2')),
+]
+for ax, (datos, titulo, colores, ids) in zip(axes, paneles_tipos):
+    ax.imshow(datos, cmap=ListedColormap(colores), vmin=0, vmax=len(colores) - 1)
+    ax.set_title(titulo, fontsize=16, fontweight='bold')
+    ax.axis('off')
+    if titulo in ('Semántica', 'Panóptica'):
+        ax.text(63.5, 14, 'Tejido A', ha='center', va='center', fontsize=13)
+        ax.text(63.5, 113, 'Tejido B', ha='center', va='center', fontsize=13)
+    if titulo == 'Instancias':
+        ax.text(63.5, 14, 'Fondo', ha='center', va='center', fontsize=13)
+    for mascara, etiqueta in zip((obj1, obj2), ids):
+        filas, columnas = np.where(mascara)
+        ax.text(columnas.mean(), filas.mean(), etiqueta, color='white',
+                ha='center', va='center', fontsize=15, fontweight='bold')
+fig.tight_layout()
+guardar(fig, 'tipos_segmentacion')
 
 fig, axes = plt.subplots(1, 3, figsize=(9, 3.2))
 real = np.zeros((5, 6), bool); real[1:4, 1:5] = True

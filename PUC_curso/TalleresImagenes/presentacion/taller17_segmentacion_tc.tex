@@ -48,13 +48,18 @@
 \end{columns}
 \vspace{3mm}\pregunta{Predicción inicial}{¿Por qué diez puntuaciones no bastan para dibujar el contorno de un órgano?}
 \end{frame}
-\begin{frame}{¿Qué tipo de segmentación?}
-
-\centering\includegraphics[width=.94\linewidth,height=2.7cm,keepaspectratio]{figures/taller02/tipos_segmentacion.png}
-\begin{itemize}\item \textbf{Semántica:} etiqueta la clase de cada píxel.
-\item \textbf{Instancias:} distingue objetos individuales de la misma clase.
-\item \textbf{Panóptica:} combina clases de regiones y objetos con sus instancias.\end{itemize}
-\pregunta{Nuestro problema}{Asignamos bazo o fondo: segmentación semántica binaria sobre cortes 2D.}
+\begin{frame}{Tipos de segmentación}
+Ejemplo esquemático de dos células del mismo tipo en dos regiones de tejido.
+\begin{center}
+\includegraphics[width=\linewidth,height=3.4cm,keepaspectratio]{figures/taller02/tipos_segmentacion.png}
+\end{center}
+\small
+\begin{itemize}
+\item \textbf{Semántica.} Ambas células tienen la clase C. Cada región de tejido recibe también su clase.
+\item \textbf{Instancias.} C1 y C2 identifican células distintas de la misma clase.
+\item \textbf{Panóptica.} Combina las clases de tejido A y B con los identificadores C1 y C2.
+\end{itemize}
+\pregunta{Nuestro problema}{Segmentación semántica binaria. Cada píxel del corte 2D se etiqueta como bazo o fondo.}
 \end{frame}
 \begin{frame}{Entrada, salida y activaciones}
 
@@ -63,61 +68,252 @@
 Tarea & Salida por imagen & Interpretación\\\midrule
 Clasificación multiclase & $K$ logits & Softmax entre clases\\
 Segmentación binaria & $1\times H\times W$ & Sigmoide por píxel\\
-Segmentación multiclase & $K\times H\times W$ & Softmax por píxel\\
-Segmentación multietiqueta & $K\times H\times W$ & Sigmoides independientes\\\bottomrule
+Segmentación multiclase & $K\times H\times W$ & Softmax por píxel\\\bottomrule
 \end{tabular}\end{center}
 \small En la variante multiclase excluyente, una de las clases puede representar el fondo.
 \end{frame}
 \section{Convoluciones y arquitectura U-Net}
-\begin{frame}{Recuerdo: capa convolucional}
-
+\begin{frame}{Capa convolucional}
 \begin{columns}[c,onlytextwidth]
-\column{.52\textwidth}\centering
-\begin{tikzpicture}[node distance=6mm]
-\node[capa](x){$X=\begin{bmatrix}0&1&0\\0&1&0\\0&1&1\end{bmatrix}$};
-\node[capa,right=of x](k){$K=\begin{bmatrix}1&-1\\1&-1\end{bmatrix}$};
-\node[salida,below=9mm of k](m){$M=\begin{bmatrix}-2&2\\-2&1\end{bmatrix}$};
-\draw[flecha](x)--(k);\draw[flecha](k)--(m);
-\node[below=4mm of x,align=center,font=\small]{Stride 1\\Sin padding\\Sesgo 0};
+\column{.61\textwidth}\centering
+\begin{tikzpicture}[x=.36cm,y=.36cm]
+\fill[gray!20] (-1,-1) rectangle (10,10);
+\fill[gray!8] (0,0) rectangle (9,9);
+\foreach \i/\j in {2/7,3/7,4/7,5/7,6/7,6/6,5/5,4/4,3/3,2/2}{
+  \fill[fondo!65] (\i,\j) rectangle ++(1,1);
+}
+\foreach \i in {-1,...,10}{
+  \draw[fondo!25,thin] (\i,-1)--(\i,10);
+  \draw[fondo!25,thin] (-1,\i)--(10,\i);
+}
+\draw[fondo,thick] (0,0) rectangle (9,9);
+\draw[verde,very thick] (-1,7) rectangle (2,10);
+\draw[naranja,very thick] (1,7) rectangle (4,10);
+\draw[naranja,-{Latex},thick] (.5,10.35)--(2.5,10.35) node[midway,above,font=\scriptsize]{2 píxeles};
+\node[below,font=\small] at (4.5,-1.15) {Imagen $9\times9$ + padding};
+\draw[flecha] (10.3,4.5)--(12,4.5);
+\fill[verde!12] (12.3,2) rectangle (17.3,7);
+\foreach \i in {0,...,5}{
+ \draw[fondo!30] ({12.3+\i},2)--({12.3+\i},7);
+ \draw[fondo!30] (12.3,{2+\i})--(17.3,{2+\i});
+}
+\fill[verde!70] (12.3,6) rectangle ++(1,1);
+\fill[naranja!75] (13.3,6) rectangle ++(1,1);
+\node[below,align=center,font=\small] at (14.8,1.8) {Mapa de salida\\$5\times5$};
 \end{tikzpicture}
-\column{.44\textwidth}
-\begin{itemize}\item El mismo kernel recorre todos los parches.
-\item Cada filtro produce un mapa espacial.
-\item ReLU transforma las respuestas; pooling reduce su resolución.\end{itemize}
+\column{.36\textwidth}
+\begin{itemize}
+\item \textbf{Kernel size $3\times3$.} Tamaño de la ventana.
+\item \textbf{Padding 1.} Un borde de ceros alrededor de la imagen.
+\item \textbf{Stride 2.} La ventana avanza dos píxeles en cada eje.
+\end{itemize}
 \end{columns}
-\vspace{4mm}\pregunta{Recuerdo del taller 01}{Una convolución $3\times3$, de 1 a 8 canales: ¿cuántos pesos y sesgos? $(3\cdot3\cdot1+1)8=80$.}
+\vspace{3mm}
+\pregunta{Mapa de características}{El mismo filtro recorre la imagen. Cada posición de la ventana produce un valor en el mapa de salida. Los colores relacionan las dos primeras posiciones con sus respuestas.}
+\end{frame}
+\begin{frame}{CNN de clasificación del Taller 01}
+\centering
+\includegraphics[width=\linewidth,height=4.65cm,keepaspectratio]{figures/cnn_mnist.png}\par
+{\scriptsize Figura publicada en \href{https://medium.com/@yash.4198/cnn-for-mnist-handwritten-dataset-cc94d61f6c94}{Yashwant Kundathil (2020), \emph{CNN for MNIST Handwritten dataset}, Medium}.}\par
+\smallskip
+{\small En nuestra CNN usamos kernels de $3\times3$, 8 y 16 filtros, y Flatten antes de obtener los diez logits.}
+\pregunta{Segmentación}{¿Cómo recuperar una salida espacial con una clase por píxel?}
+\end{frame}
+\begin{frame}{Input y output · Clasificación vs. segmentación}
+\begin{columns}[T,onlytextwidth]
+\column{.48\textwidth}
+\centering\textbf{Taller 01 · MNIST}\par\smallskip
+\includegraphics[page=326,viewport=367 684 389 706,clip,width=1.7cm]{../../Miércoles02/mml-book.pdf}\par
+\smallskip
+{\small \textbf{Input} · Imagen $1\times28\times28$\\\textbf{Etiqueta verdadera} · $y=7$}\par
+\medskip
+$\downarrow$\ CNN $\downarrow$\par\smallskip
+\begin{tikzpicture}
+\node[salida]{Predicción: 7};
+\end{tikzpicture}\par\smallskip
+{\small \textbf{Output} · 10 logits por imagen\\Softmax y elección de un dígito}
+\column{.48\textwidth}
+\centering\textbf{Taller 02 · TC abdominal}\par\smallskip
+\includegraphics[trim=7.2bp 7.2bp 478.4bp 23.2bp,clip,height=1.7cm]{figures/taller02/entrada_mascara.png}\par
+\smallskip
+{\small \textbf{Input} · Corte $1\times128\times128$\\\textbf{Etiqueta verdadera} · Máscara binaria $128\times128$}\par
+\medskip
+$\downarrow$\ U-Net $\downarrow$\par\smallskip
+\includegraphics[trim=242.8bp 7.2bp 242.8bp 23.2bp,clip,height=1.15cm]{figures/taller02/entrada_mascara.png}\par\smallskip
+{\small \textbf{Output} · $1\times128\times128$ logits\\Sigmoide y umbral por píxel}
+\end{columns}
+\vspace{1mm}
+{\small\textbf{Máscara de referencia.} Blanco (1): bazo. Negro (0): fondo.}\par
+{\scriptsize MNIST: Deisenroth et al., figura 10.3. TC y máscara esquemáticas.}
+\end{frame}
+\begin{frame}{Historia de la segmentación}
+\small\begin{columns}[T,onlytextwidth]
+\column{.47\textwidth}
+\textbf{Métodos clásicos}\par\smallskip
+\begin{itemize}
+\item Umbralización (Otsu, 1979). Separar intensidades. Puede confundir tejidos similares.
+\item Region growing. Agregar vecinos similares a una semilla. Depende de la conectividad y del contraste.
+\item Active contours (1988). Ajustar un contorno a los bordes. Sensible a la inicialización y a bordes débiles.
+\end{itemize}
+\column{.49\textwidth}
+\textbf{Redes neuronales}\par\smallskip
+\begin{itemize}
+\item CNN por parches. Aprender rasgos locales. Clasificar cada píxel mediante una ventana repite muchos cálculos.
+\item FCN (Long et al., 2015). Generar un mapa en una pasada, con riesgo de perder detalles espaciales.
+\item U-Net (Ronneberger et al., 2015). Recuperar resolución y detalles del contorno mediante conexiones entre escalas.
+\end{itemize}
+\end{columns}
+\vspace{1mm}
+\pregunta{Segmentación médica}{Si el bazo y otro tejido tienen intensidades parecidas, ¿qué información espacial ayudaría a distinguirlos?}
+\smallskip
+{\scriptsize \href{https://doi.org/10.1109/TSMC.1979.4310076}{Otsu (1979)} ·
+\href{https://membres-ljk.imag.fr/Emmanuel.Maitre/pdfs/ijcv98kass.pdf}{Kass et al. (1988)} ·
+\href{https://arxiv.org/abs/1411.4038}{Long et al. (2015)} ·
+\href{https://arxiv.org/abs/1505.04597}{Ronneberger et al. (2015)}}
 \end{frame}
 \begin{frame}{U-Net: contexto y localización}
 
-\begin{center}\begin{tikzpicture}[node distance=8mm]
-\node[capa](x){Imagen\\$H\times W$};
-\node[capa,right=of x](e){Encoder\\Reducir};
-\node[capa,right=of e](b){Contexto\\Cuello};
-\node[capa,right=of b](d){Decoder\\Expandir};
-\node[salida,right=of d](y){Logits\\$H\times W$};
-\foreach \a/\b in {x/e,e/b,b/d,d/y}{\draw[flecha](\a)--(\b);}
-\draw[-{Latex},thick,naranja](e.north) to[bend left=32] node[above]{\small Conexiones entre escalas} (d.north);
-\end{tikzpicture}\end{center}
+\begin{center}
+\begin{tikzpicture}[x=.95cm,y=.86cm]
+\filldraw[fill=verde!16,draw=verde,thick] (1.9,-1.3)--(5,-.45)--(5,.45)--(1.9,1.3)--cycle;
+\filldraw[fill=fondo!12,draw=fondo,thick] (5.45,-.45) rectangle (6.45,.45);
+\filldraw[fill=naranja!15,draw=naranja,thick] (6.9,-.45)--(10,-1.3)--(10,1.3)--(6.9,.45)--cycle;
+\foreach \x/\h in {2.9/1.025,3.95/.74,7.95/.74,9/1.025}{
+    \draw[fondo!35] (\x,-\h)--(\x,\h);
+}
+\filldraw[fill=gray!20,draw=fondo] (.15,-.56) rectangle (1.27,.56);
+\filldraw[fill=fondo!50,draw=fondo] (.46,.08) ellipse (.17 and .28);
+\filldraw[fill=fondo!40,draw=fondo] (.98,.04) ellipse (.13 and .21);
+\filldraw[fill=black,draw=fondo] (10.65,-.56) rectangle (11.77,.56);
+\fill[white] (11.48,.04) ellipse (.13 and .21);
+\node[align=center,font=\small] at (.71,-1.05) {Input\\$H\times W$};
+\node[font=\small\bfseries] at (3.35,0) {Encoder};
+\node[font=\scriptsize] at (5.95,0) {Cuello};
+\node[font=\small\bfseries] at (8.55,0) {Decoder};
+\node[align=center,font=\small] at (11.21,-1.05) {Output\\$H\times W$};
+\foreach \a/\b in {1.27/1.9,5/5.45,6.45/6.9,10/10.65}{
+    \draw[flecha] (\a,0)--(\b,0);
+}
+\draw[-{Latex},naranja,thick,rounded corners=2pt] (2.9,1.025)--(2.9,1.95)--(9,1.95)--(9,1.025);
+\draw[-{Latex},naranja,thick,rounded corners=2pt] (3.95,.74)--(3.95,1.4)--(7.95,1.4)--(7.95,.74);
+\node[font=\small,text=naranja,above] at (5.95,1.95) {Skip connections};
+\node[font=\small,align=center] at (3.45,-1.65) {Reducción espacial};
+\node[font=\small,align=center] at (8.45,-1.65) {Recuperación espacial};
+\end{tikzpicture}
+\end{center}
 \begin{itemize}\item El encoder construye contexto reduciendo la rejilla.
 \item El decoder recupera resolución y combina mapas del encoder.
 \item Una convolución $1\times1$ convierte los mapas finales en logits.\end{itemize}
 \pregunta{Localización}{¿Qué detalles del contorno pueden perderse al reducir repetidamente la resolución?}
 \end{frame}
-\begin{frame}{La forma de U: contraer y expandir}
+\begin{frame}{Arquitectura original de U-Net}
+\begin{columns}[c,onlytextwidth]
+\column{.66\textwidth}
+\centering
+\includegraphics[width=\linewidth,height=6.05cm,keepaspectratio]{figures/taller02/U_net_architecture.png}
+\column{.31\textwidth}
+\small
+\begin{itemize}
+\item Max pooling reduce la resolución.
+\item Up-conv recupera resolución.
+\item Copy and crop conecta las escalas del encoder y decoder.
+\item La convolución $1\times1$ produce los mapas de salida.
+\end{itemize}
+\smallskip
+{\scriptsize \href{https://arxiv.org/abs/1505.04597}{Ronneberger et al. (2015), figura 1.}}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Encoder · Extracción de características}
 \begin{center}
-\begin{tikzpicture}[x=1cm,y=1cm,every node/.style={font=\scriptsize},b/.style={draw,rounded corners,align=center,fill=green!8,minimum width=2.2cm,minimum height=.7cm},a/.style={-{Latex},thick}]
-\node[b](e1) at (0,0){Encoder\\$16\times128^2$};
-\node[b](e2) at (1,-1.3){Encoder\\$32\times64^2$};
-\node[b](bot) at (3,-2.6){Cuello\\$64\times32^2$};
-\node[b](d2) at (5,-1.3){Decoder\\$32\times64^2$};
-\node[b](d1) at (6,0){Decoder\\$16\times128^2$};
-\draw[a](e1)--node[left]{pool}(e2);\draw[a](e2)--(bot);
-\draw[a](bot)--node[right]{up}(d2);\draw[a](d2)--(d1);
-\draw[a,dashed,orange](e1)--node[above]{skip: concatenar}(d1);
-\draw[a,dashed,orange](e2)--node[above]{skip}(d2);
-\node at (3,.9){Entrada $1\times128^2$ $\longrightarrow$ salida $1\times128^2$};
-\end{tikzpicture}\par\small Esquema reducido didáctico; canales sin eje de lote. No es ResNet18.
+\begin{tikzpicture}[x=.8cm,y=.8cm]
+\filldraw[fill=gray!15,draw=fondo] (0,0) rectangle (3,3);
+\fill[fondo!45] (1,1.5) ellipse (.62 and .85);
+\fill[fondo!65] (2.25,1.7) ellipse (.38 and .7);
+\draw[fondo!25,step=.3cm] (0,0) grid (3,3);
+\foreach \i in {3,2,1,0}{
+ \filldraw[fill=verde!12,draw=verde] ({5+.12*\i},{.5+.12*\i}) rectangle ++(2,2);
+}
+\fill[verde!65] (6.3,1.55) ellipse (.35 and .65);
+\draw[verde!30,step=.4cm] (5,.5) grid (7,2.5);
+\foreach \i in {5,4,...,0}{
+ \filldraw[fill=fondo!12,draw=fondo] ({9+.12*\i},{.9+.12*\i}) rectangle ++(1.2,1.2);
+}
+\fill[fondo!65] (9.65,1.5) rectangle ++(.6,.6);
+\draw[fondo!25,step=.48cm] (9,.9) grid (10.2,2.1);
+\draw[flecha] (3.15,1.5)--node[above,align=center,font=\scriptsize]{Conv + ReLU\\Pooling}(4.85,1.5);
+\draw[flecha] (7.55,1.5)--node[above,align=center,font=\scriptsize]{Conv + ReLU\\Pooling}(8.85,1.5);
+\node[below,align=center] at (1.5,-.1) {Input\\$1\times128\times128$};
+\node[below,align=center] at (6,.1) {Rasgos locales\\$16\times64\times64$};
+\node[below,align=center] at (9.6,.5) {Contexto\\$32\times32\times32$};
+\end{tikzpicture}
 \end{center}
+\begin{itemize}
+\item Las convoluciones aprenden patrones como bordes, texturas y formas.
+\item Al disminuir la resolución, las capas profundas abarcan regiones más amplias de la imagen.
+\end{itemize}
+\pregunta{Segmentación}{El contexto ayuda a identificar el órgano cuando distintos tejidos tienen intensidades similares.}
+{\scriptsize Dimensiones y mapas esquemáticos.}
+\end{frame}
+
+\begin{frame}{Decoder · Recuperación de resolución}
+\begin{center}
+\begin{tikzpicture}[x=.78cm,y=.78cm]
+\foreach \i in {4,3,2,1,0}{
+ \filldraw[fill=fondo!12,draw=fondo] ({.3+.13*\i},{.9+.13*\i}) rectangle ++(1.2,1.2);
+}
+\fill[fondo!65] (.9,1.5) rectangle ++(.6,.6);
+\draw[fondo!30,step=.47cm] (.3,.9) grid (1.5,2.1);
+\foreach \i in {2,1,0}{
+ \filldraw[fill=naranja!12,draw=naranja] ({4.1+.14*\i},{.5+.14*\i}) rectangle ++(2,2);
+}
+\fill[naranja!45] (5.45,1.55) ellipse (.4 and .65);
+\draw[naranja!30,step=.39cm] (4.1,.5) grid (6.1,2.5);
+\filldraw[fill=black,draw=fondo] (8.75,0) rectangle (11.75,3);
+\fill[white] (10.95,1.7) ellipse (.38 and .7);
+\draw[flecha] (2,1.5)--node[above,align=center,font=\scriptsize]{Upsampling\\+ conv}(3.95,1.5);
+\draw[flecha] (6.55,1.5)--node[above,align=center,font=\scriptsize]{Upsampling\\+ salida}(8.6,1.5);
+\node[below,align=center] at (.9,.5) {Contexto\\$32\times32\times32$};
+\node[below,align=center] at (5.1,.1) {Mapas expandidos\\$16\times64\times64$};
+\node[below,align=center] at (10.25,-.1) {Máscara ilustrativa\\$128\times128$};
+\end{tikzpicture}
+\end{center}
+\begin{itemize}
+\item El decoder aumenta progresivamente el alto y ancho y refina los mapas de características.
+\item La cabeza $1\times1$ produce un logit por píxel. Sigmoide y umbral convierten los logits en máscara.
+\end{itemize}
+\pregunta{Segmentación}{La salida vuelve a alinearse con la rejilla de la imagen de entrada.}
+{\scriptsize Dimensiones y mapas esquemáticos.}
+\end{frame}
+
+\begin{frame}{Skip connections · Detalles y contexto}
+\begin{center}
+\begin{tikzpicture}[x=.8cm,y=.68cm]
+\filldraw[fill=verde!10,draw=verde] (0,2.1) rectangle (2,4.1);
+\draw[verde,very thick] (1.35,3.1) ellipse (.35 and .65);
+\node[left,align=right,font=\small] at (0,3.1) {Encoder};
+\node[above,font=\scriptsize] at (1,4.1) {Detalles del borde};
+\filldraw[fill=naranja!10,draw=naranja] (0,-.4) rectangle (2,1.6);
+\fill[naranja!55] (1.35,.6) ellipse (.56 and .78);
+\node[left,align=right,font=\small] at (0,.6) {Decoder};
+\node[below,font=\scriptsize] at (1,-.4) {Contexto expandido};
+\filldraw[fill=naranja!15,draw=naranja] (5,1) rectangle (7,3);
+\filldraw[fill=verde!10,draw=verde] (5.25,1.25) rectangle (7.25,3.25);
+\draw[verde,very thick] (6.6,2.25) ellipse (.35 and .65);
+\node[above,font=\small] at (6.125,3.35) {Concatenar};
+\draw[-{Latex},thick,verde] (2.15,3.1)--(4.85,2.6);
+\draw[-{Latex},thick,naranja] (2.15,.6)--(4.85,1.6);
+\draw[flecha] (7.45,2)--node[above,font=\scriptsize]{Conv}(9.05,2);
+\filldraw[fill=fondo!8,draw=fondo] (9.2,1) rectangle (11.2,3);
+\fill[verde!75] (10.55,2) ellipse (.35 and .65);
+\node[above,font=\small] at (10.2,3.15) {Mapa refinado};
+\end{tikzpicture}
+\end{center}
+\begin{itemize}
+\item Se transfieren mapas del encoder a la etapa del decoder con la misma resolución.
+\item Concatenamos los canales y aplicamos convoluciones para combinar la información.
+\end{itemize}
+\pregunta{Segmentación}{Los detalles espaciales conservados desde el encoder ayudan a localizar con precisión el contorno del órgano.}
 \end{frame}
 
 \begin{frame}{La U-Net del cuaderno: encoder ResNet18}
