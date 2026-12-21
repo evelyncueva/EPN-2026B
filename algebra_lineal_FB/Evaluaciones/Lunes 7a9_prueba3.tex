@@ -1,0 +1,52 @@
+%\documentclass[10pt,respuestas,a4]{examenEPN}
+\documentclass[10pt,a4]{examenEPN0}
+\examen{Prueba 03}
+\input{ComandoLocales}
+%\imprimirDoble
+\begin{document}
+\encabezado
+\datosAlgebra{GR5M}{21/12/2026}
+%Poner el grupo y la fecha, o dejar las llaves vacías.
+\small
+\indicacionesPrueba
+\final
+\begin{preguntas}
+\item En el espacio vectorial \(\mathbb{R}^{2\times 2}\) verifique que el conjunto \puntaje{5.0}
+    \[
+        S = \left\{
+            \begin{pmatrix} 1 & 0 \\ 0 & -1 \end{pmatrix},\;
+            \begin{pmatrix} 2 & 1 \\ 0 & 1 \end{pmatrix},\;
+            \begin{pmatrix} 0 & 1 \\ 0 & 3 \end{pmatrix}
+        \right\}
+    \]
+    es linealmente dependiente y si es posible, encuentre una matriz como combinación lineal del resto..
+    
+
+\newpage
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\item Considere el espacio vectorial $\mathbb R^4$ con el producto interno usual y el conjunto
+\[
+S=\{u_1=(1,0,1,0),\;u_2=(0,1,1,0),\;u_3=(1,1,0,1)\}.
+\]
+\begin{enumerate}[label=\alph*)]
+\item Determine si los vectores $u_1,u_2,u_3$ son ortogonales dos a dos. Justifique su respuesta.. \puntaje{1.0}
+\item En caso de ser necesario, aplique el proceso de Gram--Schmidt a $u_1,u_2,u_3$, en el orden dado, para obtener una base ortogonal $\{v_1,v_2,v_3\}$ de $\operatorname{span}(S)$. Verifique que $v_3$ es ortogonal a $v_1$ y a $v_2$. \puntaje{3.0}
+\item A partir de la base ortogonal obtenida, determine una base ortonormal de $\operatorname{span}(S)$.. \puntaje{1.0}
+\end{enumerate}
+\newpage
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\item (Ejercicio del deber) Encuentre una base del s.e.v.. \puntaje{5.0}
+    \[
+        S = \left\{ p \in \mathcal{P}_{\le 3}\,:\, p'(-1) +p(0) = 0 \right\}.
+    \]
+\newpage
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\item Sea $S=\{x,y,z\}$ un conjunto ortonormal de un espacio $E$ provisto de producto interno. 
+\begin{enumerate}
+    \item Determine el producto interno de $\langle x-z,y+z \rangle$. \puntaje{2.5} 
+    \item Determine el producto interno de $\langle x+y-2z,x+y-2z \rangle$ \puntaje{2.5}
+\end{enumerate}
+\end{preguntas}
+\final
+\end{document}

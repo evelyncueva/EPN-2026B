@@ -1,0 +1,130 @@
+% !TeX program = pdflatex
+\documentclass[10pt,a5paper]{article}
+\newif\ifmostrarSoluciones
+\mostrarSolucionesfalse
+ % false: imprimir únicamente la hoja del estudiante.
+\usepackage{estilo_apuntes}
+\geometry{a4paper,left=20mm,right=20mm,top=23mm,bottom=18mm}
+\encabezado{Tutoría}{Semanas 7, 9 y 10}
+\begin{document}
+\begin{center}
+  {\large\bfseries\color{Azul} Repaso de límites y derivadas}\\[3pt]
+  Semanas 7, 9 y 10 · Duración: 60 minutos
+\end{center}
+
+
+\textbf{Recordatorio de límites fundamentales.} En radianes,
+\[
+ \lim_{t\to0}\frac{\sin t}{t}=1,\qquad
+ \lim_{t\to0}\frac{e^t-1}{t}=1,\qquad
+ \lim_{t\to0}\frac{\ln(1+t)}{t}=1.
+\]
+Para derivar: identificar primero la operación exterior y conservar las restricciones del dominio.
+
+\medskip
+\textbf{\color{Azul}1. Límite de funciones trascendentes \normalcolor (12 min · semana 7)}
+
+Calcule,
+\[
+ L=\lim_{x\to0}\frac{\ln(1+2x)\,\sin(3x)}{x(e^x-1)}.
+\]
+Indique dónde está definido el cociente y muestre cómo ajusta cada factor a un límite fundamental. ¿Por qué no basta sustituir $x=0$?
+\vspace{9mm}
+
+\textbf{\color{Azul}2. De la secante a la tangente \normalcolor (15 min · semana 9)}
+
+Sea $f(x)=\dfrac{x^2}{x+1}$. Determine su dominio y calcule $f'(1)$
+\textbf{por definición}, simplificando $\dfrac{f(1+h)-f(1)}h$ para $h\ne0$.
+Escriba la recta tangente en $x=1$ e interprete su pendiente.
+Compruebe el resultado usando la regla del cociente.
+\vspace{12mm}
+
+\textbf{\color{Azul}3. Una potencia con exponente variable \normalcolor (18 min · semanas 9 y 10)}
+
+Para $y=(1+x^2)^{\sin x}$, determine el dominio y calcule $y'$ mediante
+\textbf{derivación logarítmica}. Explique por qué puede tomar $\ln y$ e indique
+dónde usa las reglas del producto y de la cadena. Finalmente, halle $y'(0)$.
+\vspace{12mm}
+
+\textbf{\color{Azul}4. Derivada de una inversa \normalcolor (7 min · semana 10)}
+
+Sea $p(x)=x+e^{2x}$. Verifique las hipótesis del teorema de la función inversa
+en $a=0$ y calcule $g'(1)$, donde $g$ es la inversa local asociada a ese punto.
+No es necesario despejar $g$.
+\vspace{6mm}
+
+\ifmostrarSoluciones
+\newpage
+\begin{center}
+  {\large\bfseries\color{Azul} Guía de soluciones para el docente}
+\end{center}
+
+\textbf{1. Dominio y límites fundamentales.}
+El logaritmo exige $x>-1/2$; además, $x\ne0$ y $e^x-1\ne0$,
+condiciones estas dos últimas equivalentes. El dominio del cociente es
+$(-1/2,0)\cup(0,\infty)$. Para esos valores,
+\[
+ \frac{\ln(1+2x)\sin(3x)}{x(e^x-1)}
+ =6\,\frac{\ln(1+2x)}{2x}\,
+       \frac{\sin(3x)}{3x}\,
+       \frac{x}{e^x-1}.
+\]
+Los argumentos $2x$, $3x$ y $x$ tienden a cero. Cada cociente tiende a $1$;
+el último es el recíproco de un cociente con límite $1\ne0$.
+Por tanto, $\boxed{L=6}$. Sustituir produce $0/0$, una indeterminación.
+
+\medskip
+\textbf{2. Definición, interpretación y comprobación.}
+El dominio de $f$ es $\mathbb R\setminus\{-1\}$ y $f(1)=1/2$.
+Para $h\ne0,-2$,
+\[
+ \frac{f(1+h)-f(1)}h
+ =\frac{2(1+h)^2-(2+h)}{2h(2+h)}
+ =\frac{h(3+2h)}{2h(2+h)}
+ =\frac{3+2h}{2(2+h)}.
+\]
+Así, $\boxed{f'(1)=3/4}$ y la tangente es
+\[
+ \boxed{y-\frac12=\frac34(x-1)}.
+\]
+El cociente incremental es la pendiente de una secante; su límite es la
+pendiente de la tangente y la razón de cambio instantánea en $x=1$.
+Por la regla del cociente,
+\[
+ f'(x)=\frac{2x(x+1)-x^2}{(x+1)^2}
+      =\frac{x(x+2)}{(x+1)^2},\quad x\ne-1,
+ \qquad f'(1)=\frac34.
+\]
+
+\medskip
+\textbf{3. Logaritmos, producto y cadena.}
+Como $1+x^2>0$ en $\mathbb R$, la potencia está definida y es positiva
+para todo real: $y=e^{\sin x\ln(1+x^2)}$. Por eso podemos escribir
+\[
+ \ln y=\sin x\,\ln(1+x^2).
+\]
+La cadena en el lado izquierdo da $y'/y$. En el derecho se usa el producto
+y, para $\ln(1+x^2)$, nuevamente la cadena:
+\[
+ \frac{y'}y=\cos x\,\ln(1+x^2)+\sin x\,\frac{2x}{1+x^2}.
+\]
+Por tanto, para todo $x\in\mathbb R$,
+\[
+ \boxed{y'=(1+x^2)^{\sin x}
+  \left[\cos x\,\ln(1+x^2)+\frac{2x\sin x}{1+x^2}\right]}.
+\]
+En $x=0$, $y(0)=1$ y el corchete vale $0$; luego $\boxed{y'(0)=0}$.
+\textit{Error para discutir:} la regla de la potencia con exponente constante
+no se aplica directamente cuando el exponente depende de $x$.
+
+\medskip
+\textbf{4. Preimagen y pendiente de la inversa.}
+La función $p$ es derivable en el intervalo abierto $\mathbb R$ y
+$p'(x)=1+2e^{2x}$ es continua. Como $p(0)=1$ y $p'(0)=3\ne0$,
+el teorema garantiza una inversa derivable en un entorno de $1$. Entonces
+\[
+ \boxed{g'(1)=\frac1{p'(g(1))}=\frac1{p'(0)}=\frac13}.
+\]
+Se evalúa $p'$ en la preimagen $g(1)=0$, no en $1$.
+\fi
+\end{document}

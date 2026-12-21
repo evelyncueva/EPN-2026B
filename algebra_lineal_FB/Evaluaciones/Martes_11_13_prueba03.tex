@@ -1,0 +1,55 @@
+%\documentclass[10pt,respuestas,a4]{examenEPN}
+\documentclass[10pt,a4]{examenEPN0}
+\examen{Prueba 03}
+\input{ComandoLocales}
+%\imprimirDoble
+\begin{document}
+\encabezado
+\datosAlgebra{GR6M}{22/12/2026}
+%Poner el grupo y la fecha, o dejar las llaves vacías.
+\small
+\indicacionesPrueba
+\final
+\begin{preguntas}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\item (Ejercicio del deber) En el espacio vectorial $\mathcal{P}_3$, considere
+    \[
+    p(x) = 1 - 2x + x^2 + 3x^3, \qquad q(x) = 2 + x - 4x^2 + x^3.
+    \]
+    Hallar:
+    \begin{enumerate}
+        \item $\langle 2p, -3q \rangle$ \puntaje{2.5} 
+        \item $\|p\|$ \puntaje{2.5} 
+    \end{enumerate}
+\newpage
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\item Considere el espacio vectorial $P_3$ con el producto interno usual y el conjunto
+\[
+S=\{p_1=t + 1,\;p_2=t^{3} + t,\;p_3=t^{2} + 1\}.
+\]
+\begin{enumerate}
+\item Determine si los vectores $p_1,p_2,p_3$ son ortogonales dos a dos. Justifique su respuesta. \puntaje{1.0} 
+\item En caso de ser necesario, aplique el proceso de Gram--Schmidt a $p_1,p_2,p_3$, en el orden dado, para obtener una base ortogonal $\{v_1,v_2,v_3\}$ de $\operatorname{span}(S)$. Verifique que $v_3$ es ortogonal a $v_1$ y a $v_2$. \puntaje{3.0} 
+\item A partir de la base ortogonal obtenida, determine una base ortonormal de $\operatorname{span}(S)$. \puntaje{1.0} 
+\end{enumerate}
+\newpage
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\vspace*{20\baselineskip}
+\item Sea $W$ un subespacio vectorial de  $(\mathbb{R}^{2 \times 2}, +, \cdot, \mathbb{R})$ definido por:
+    \[
+        W = \{ A = (a_{ij}) \in \mathbb{R}^{2 \times 2} : a_{11} + a_{21} = 0 \}.
+    \]
+    \begin{enumerate}[label=\textit{\alph*)}]
+        \item Hallar una base de $W$. \puntaje{3.0} 
+        \item A partir de la base anterior encuentre una base de $\mathbb{R}^{2 \times 2}$. \puntaje{2.0} 
+    \end{enumerate}
+\newpage
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\item Dado el conjunto linealmente independiente \(S = \{(1, 1, 0),\, (0, 1, 2)\}\) en \(\mathbb{R}^3\), determine la condición que deberán cumplir los escalares \(a, b, c \in \mathbb{R}\) para que el conjunto \(\left\{(1, 1, 0),\, (0, 1, 2),\,(a, b, c)\right\}\) sea linealmente independiente. \puntaje{5.0} 
+  \newpage  
+\end{preguntas}
+
+\end{document}

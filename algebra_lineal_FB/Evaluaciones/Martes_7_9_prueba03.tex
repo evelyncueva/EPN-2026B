@@ -1,0 +1,52 @@
+%\documentclass[10pt,respuestas,a4]{examenEPN}
+\documentclass[10pt,a4]{examenEPN0}
+\examen{Prueba 03}
+\input{ComandoLocales}
+%\imprimirDoble
+\begin{document}
+\encabezado
+\datosAlgebra{GR5E}{22/12/2026}
+%Poner el grupo y la fecha, o dejar las llaves vacías.
+\small
+\indicacionesPrueba
+\final
+\begin{preguntas}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\item (Ejercicio del deber) En un espacio vectorial $(V, +, \cdot, \mathbb{R})$ con producto interno, considere el conjunto ortogonal $\{u, v\}$, donde
+\[
+\|u\| = 3, \quad \|v\| = 4.
+\]
+Hallar:
+\begin{enumerate}
+    \item $\|u + v\|$. \puntaje{2.5}
+    \item $\|2u - 5v\|$.. \puntaje{2.5}
+\end{enumerate}
+\newpage
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\item Considere el espacio vectorial $\mathbb R^{2\times 2}$ con el producto interno usual
+y el conjunto
+\[
+S=\left\{A_1=\begin{pmatrix}1&0\\0&1\end{pmatrix},\; A_2=\begin{pmatrix}1&1\\0&1\end{pmatrix},\; A_3=\begin{pmatrix}0&1\\1&1\end{pmatrix}\right\}.
+\]
+\begin{enumerate}[label=\alph*)]
+\item Determine si los vectores $A_1,A_2,A_3$ son ortogonales dos a dos. Justifique su respuesta.. \puntaje{1.0}
+\item En caso de ser necesario, aplique el proceso de Gram--Schmidt a $A_1,A_2,A_3$, en el orden dado, para obtener una base ortogonal $\{v_1,v_2,v_3\}$ de $\operatorname{span}(S)$.. Verifique que $v_3$ es ortogonal a $v_1$ y a $v_2$. \puntaje{3.0}
+\item A partir de la base ortogonal obtenida, determine una base ortonormal de $\operatorname{span}(S)$.. \puntaje{1.0}
+\end{enumerate}
+\newpage
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\item Sea $W$ un subespacio vectorial de $(\mathbb{R}^4, +, \cdot, \mathbb{R})$ definido por:
+    \[
+        W = \{ (x_1, x_2, x_3, x_4) \in \mathbb{R}^4 : x_1 - x_2 + x_3 = 0 \}.
+    \]
+    \begin{enumerate}
+        \item Hallar una base de $W$. \puntaje{3.0}
+        \item A partir de la base anterior encuentre una base de $\mathbb{R}^4$.. \puntaje{2.0}
+    \end{enumerate}
+\newpage
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\item Dado el conjunto linealmente independiente \(S = \{1 + x,\, x + 2x^2\}\) en \(\mathcal{P}_2(\mathbb{R})\), determine la condición que deberán cumplir los coeficientes del \(a,b,c\in\mathbb{R}\) para que el conjunto \(\left\{1 + x,\, x + 2x^2,\,a+bx+cx^2\right\}\) sea linealmente independiente.. \puntaje{5.0}
+    
+\end{preguntas}
+\end{document}
