@@ -232,20 +232,20 @@ $\downarrow$\ U-Net $\downarrow$\par\smallskip
 \fill[fondo!65] (2.25,1.7) ellipse (.38 and .7);
 \draw[fondo!25,step=.3cm] (0,0) grid (3,3);
 \foreach \i in {3,2,1,0}{
- \filldraw[fill=verde!12,draw=verde] ({5+.12*\i},{.5+.12*\i}) rectangle ++(2,2);
+ \filldraw[fill=verde!12,draw=verde] ({6.1+.12*\i},{.5+.12*\i}) rectangle ++(2,2);
 }
-\fill[verde!65] (6.3,1.55) ellipse (.35 and .65);
-\draw[verde!30,step=.4cm] (5,.5) grid (7,2.5);
+\fill[verde!65] (7.4,1.55) ellipse (.35 and .65);
+\draw[verde!30,step=.4cm] (6.1,.5) grid (8.1,2.5);
 \foreach \i in {5,4,...,0}{
- \filldraw[fill=fondo!12,draw=fondo] ({9+.12*\i},{.9+.12*\i}) rectangle ++(1.2,1.2);
+ \filldraw[fill=fondo!12,draw=fondo] ({11.8+.12*\i},{.9+.12*\i}) rectangle ++(1.2,1.2);
 }
-\fill[fondo!65] (9.65,1.5) rectangle ++(.6,.6);
-\draw[fondo!25,step=.48cm] (9,.9) grid (10.2,2.1);
-\draw[flecha] (3.15,1.5)--node[above,align=center,font=\scriptsize]{Conv + ReLU\\Pooling}(4.85,1.5);
-\draw[flecha] (7.55,1.5)--node[above,align=center,font=\scriptsize]{Conv + ReLU\\Pooling}(8.85,1.5);
+\fill[fondo!65] (12.45,1.5) rectangle ++(.6,.6);
+\draw[fondo!25,step=.48cm] (11.8,.9) grid (13,2.1);
+\draw[flecha] (3.15,1.5)--node[above,align=center,font=\scriptsize]{Conv + ReLU\\Pooling}(5.95,1.5);
+\draw[flecha] (8.65,1.5)--node[above,align=center,font=\scriptsize]{Conv + ReLU\\Pooling}(11.65,1.5);
 \node[below,align=center] at (1.5,-.1) {Input\\$1\times128\times128$};
-\node[below,align=center] at (6,.1) {Rasgos locales\\$16\times64\times64$};
-\node[below,align=center] at (9.6,.5) {Contexto\\$32\times32\times32$};
+\node[below,align=center] at (7.1,.1) {Rasgos locales\\$16\times64\times64$};
+\node[below,align=center] at (12.4,.5) {Contexto\\$32\times32\times32$};
 \end{tikzpicture}
 \end{center}
 \begin{itemize}
@@ -316,81 +316,189 @@ $\downarrow$\ U-Net $\downarrow$\par\smallskip
 \pregunta{Segmentación}{Los detalles espaciales conservados desde el encoder ayudan a localizar con precisión el contorno del órgano.}
 \end{frame}
 
-\begin{frame}{La U-Net del cuaderno: encoder ResNet18}
-\begin{center}\small\begin{tabular}{lrrrrrr}\toprule
-Nivel & Entrada & 1 & 2 & 3 & 4 & 5\\\midrule
-Canales & 3 & 64 & 64 & 128 & 256 & 512\\
-Resolución & $128^2$ & $64^2$ & $32^2$ & $16^2$ & $8^2$ & $4^2$\\\bottomrule
-\end{tabular}\end{center}
-\begin{center}\begin{tikzpicture}[node distance=5mm,every node/.append style={font=\small}]
-\node[capa](a){$4^2$};\node[capa,right=of a](b){$8^2$};\node[capa,right=of b](c){$16^2$};
-\node[capa,right=of c](d){$32^2$};\node[capa,right=of d](e){$64^2$};\node[salida,right=of e](f){$128^2$};
-\foreach \x/\y in {a/b,b/c,c/d,d/e,e/f}{\draw[flecha](\x)--(\y);}
-\node[below=5mm of c,align=center]{Decoder: aumentar resolución y combinar características};
-\end{tikzpicture}\end{center}
-\small La imagen de TC se repite en tres canales. El decoder usa 64, 32, 16, 8 y 8 canales; la cabeza produce un logit por píxel.
+\section{U-Net y nnU-Net}
+\begin{frame}{nnU-Net: configuración para datos médicos}
+\begin{center}
+\begin{tikzpicture}[node distance=8mm,every node/.style={font=\small}]
+\node[capa](a){Datos médicos\\tamaño y espaciado};
+\node[capa,right=of a](b){Plan\\2D o 3D, resolución};
+\node[salida,right=of b](c){U-Net configurada\\preprocesamiento y entrenamiento};
+\draw[flecha](a)--(b);\draw[flecha](b)--(c);
+\end{tikzpicture}
+\end{center}
+\begin{itemize}
+\item nnU-Net es un sistema autoconfigurable basado en U-Net para segmentación biomédica.
+\item Ajusta el preprocesamiento y la configuración de red a las propiedades del conjunto y a la memoria disponible.
+\item Sus configuraciones estándar emplean Instance Normalization. En el taller construiremos una U-Net 2D con encoder ResNet18 en PyTorch.
+\end{itemize}
+\small\href{https://doi.org/10.1038/s41592-020-01008-z}{Isensee et al., Nature Methods 18, 203--211 (2021).}
 \end{frame}
-
-\begin{frame}{Leer las skip connections}
-
-\begin{center}\begin{tikzpicture}[node distance=8mm]
-\node[mapa](e){Encoder\\$16\times64\times64$};
-\node[mapa,below=of e](d){Decoder\\$32\times64\times64$};
-\node[salida,right=12mm of e,yshift=-9mm](c){Concatenar canales\\$48\times64\times64$};
-\node[capa,right=of c](f){Conv + ReLU\\Mezclar mapas};
-\draw[-{Latex},thick,naranja](e)--(c);\draw[flecha](d)--(c);\draw[flecha](c)--(f);
-\end{tikzpicture}\end{center}
-\begin{itemize}\item Altura y ancho coinciden. Los canales se suman: $16+32=48$.
-\item Se conservan tanto detalles tempranos como contexto del decoder.
-\item La concatenación de U-Net difiere de la suma de una conexión residual.\end{itemize}
-\pregunta{Comprueba la forma}{¿Se podrían concatenar directamente mapas de $64\times64$ y $32\times32$ sobre el eje de canales?}
+\begin{frame}{Batch Normalization}
+\begin{center}
+\begin{tikzpicture}[node distance=8mm]
+\node[capa](x){Activaciones de Conv\\$N\times C\times H\times W$};
+\node[capa,right=of x](n){Normalizar por canal\\Media $\mu_c$, varianza $\sigma_c^2$};
+\node[salida,right=of n](y){Escalar y desplazar\\$\gamma_c,\beta_c$};
+\draw[flecha](x)--(n);\draw[flecha](n)--(y);
+\end{tikzpicture}
+\end{center}
+\[
+\hat{x}_{n,c,h,w}=\frac{x_{n,c,h,w}-\mu_c}{\sqrt{\sigma_c^2+\epsilon}},
+\qquad y_{n,c,h,w}=\gamma_c\hat{x}_{n,c,h,w}+\beta_c
+\]
+\begin{columns}[T,onlytextwidth]
+\column{.48\textwidth}
+\textbf{Entrenamiento (train)}
+\begin{itemize}\item Calcula estadísticas por canal sobre el lote y sus posiciones espaciales.
+\item Aprende $\gamma_c$ y $\beta_c$ y actualiza las estadísticas acumuladas.\end{itemize}
+\column{.48\textwidth}
+\textbf{Evaluación (eval)}
+\begin{itemize}\item Utiliza la media y varianza acumuladas.
+\item La salida de BatchNorm utiliza estas estadísticas fijas durante la inferencia.\end{itemize}
+\end{columns}
+\smallskip
+{\small La normalización puede facilitar la optimización al controlar la escala de las activaciones.}
+\end{frame}
+\begin{frame}{Batch Normalization · Ejemplo visual}
+\small Ejemplo de cuatro activaciones de un mismo canal. Para ilustrar el cálculo usamos $\epsilon\approx0$.
+\begin{center}
+\begin{tikzpicture}[x=.95cm,y=1cm]
+\foreach \v in {-2,-1,0,1,2,3,4,5,6,7,8}{
+  \draw[fondo!20] (\v,0)--(\v,3.05);
+  \node[below,font=\scriptsize] at (\v,0){$\v$};
+}
+\foreach \h in {.45,1.45,2.45}{\draw[->,fondo!65] (-2.2,\h)--(8.35,\h);}
+\node[left,align=right,font=\small] at (-2.35,2.45) {Antes\\$x$};
+\node[left,align=right,font=\small] at (-2.35,1.45) {Normalizar\\$\hat{x}$};
+\node[left,align=right,font=\small] at (-2.35,.45) {Transformar\\$y$};
+\foreach \v in {1,3,5,7}{\fill[fondo] (\v,2.45) circle (2.8pt);}
+\foreach \v in {-1.3416,-.4472,.4472,1.3416}{\fill[verde] (\v,1.45) circle (2.8pt);}
+\foreach \v in {-.6832,1.1056,2.8944,4.6832}{\fill[naranja] (\v,.45) circle (2.8pt);}
+\foreach \mu/\h in {4/2.45,0/1.45,2/.45}{
+  \draw[naranja,thick,dashed] (\mu,\h-.22)--(\mu,\h+.35);
+}
+\node[above,font=\small] at (4,2.8) {$\mu=4,\ \sigma=\sqrt5$};
+\node[above,font=\small] at (0,1.79) {$\mu=0,\ \sigma=1$};
+\node[above,font=\small] at (2,.8) {$\gamma=2,\ \beta=2$};
+\end{tikzpicture}
+\end{center}
+\begin{itemize}
+\item Restar la media centra las activaciones alrededor de cero.
+\item Dividir por la desviación estándar ajusta su escala.
+\item Los parámetros aprendibles $\gamma$ y $\beta$ permiten una nueva escala y desplazamiento.
+\end{itemize}
+\end{frame}
+\begin{frame}{Batch Normalization vs. Instance Normalization}
+\small Un lote de tres imágenes, con dos canales de activaciones por imagen.
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm]
+\foreach \offset/\titulo in {0/Batch Normalization,7/Instance Normalization}{
+  \begin{scope}[xshift=\offset cm]
+  \node[font=\bfseries] at (2.5,3.5){\titulo};
+  \foreach \i in {0,1,2}{
+    \node[font=\scriptsize] at (1+1.5*\i,2.9){Imagen \pgfmathparse{int(\i+1)}\pgfmathresult};
+    \foreach \j/\col in {0/verde,1/fondo}{
+      \filldraw[fill=\col!18,draw=\col] (.5+1.5*\i,1.65-1.3*\j) rectangle ++(1,1);
+      \draw[step=.25cm,\col!35] (.5+1.5*\i,1.65-1.3*\j) grid ++(1,1);
+    }
+  }
+  \node[left,font=\scriptsize] at (.35,2.15){C1};
+  \node[left,font=\scriptsize] at (.35,.85){C2};
+  \end{scope}
+}
+\foreach \j in {0,1}{
+  \draw[naranja,very thick,rounded corners] (.35,1.5-1.3*\j) rectangle (4.65,2.8-1.3*\j);
+  \foreach \i in {0,1,2}{
+    \draw[naranja,very thick,rounded corners] (7.35+1.5*\i,1.5-1.3*\j) rectangle ++(1.3,1.3);
+  }
+}
+\node[align=center,font=\small] at (2.5,-.3){Una media y varianza por canal\\$N,H,W$};
+\node[align=center,font=\small] at (9.5,-.3){Una media y varianza por imagen y canal\\$H,W$};
+\end{tikzpicture}
+\end{center}
+\small En 3D se incluye también la profundidad $D$. Instance Normalization calcula estadísticas independientes del tamaño del lote.
 \end{frame}
 \section{Datos, pérdidas y evaluación}
-\begin{frame}{Datos: TC y máscaras alineadas}
-
-\centering\includegraphics[width=.85\linewidth]{figures/taller02/entrada_mascara.png}\notafig
-\begin{itemize}\item TC real del taller: ventana $[-150,250]$ HU y escala $[0,1]$.
-\item Imagen: interpolación bilineal. Máscara: vecino más cercano.
-\item Rejilla $128\times128$. Repetimos el canal tres veces para el encoder ImageNet.\end{itemize}
+\begin{frame}{Datos: TC y etiquetas}
+\centering\includegraphics[width=.85\linewidth,height=3.5cm,keepaspectratio]{figures/taller02/entrada_mascara.png}
+\notafig
+\begin{itemize}
+\item Entrada: cortes de TC de $128\times128$ píxeles, con un canal de intensidad.
+\item Etiqueta: máscara binaria de $128\times128$, alineada con el corte.
+\item Cada píxel de la etiqueta vale 1 (bazo) o 0 (fondo).
+\end{itemize}
 \end{frame}
-\begin{frame}{Separar por paciente}
 
-\begin{center}\begin{tikzpicture}[node distance=8mm]
-\node[capa](a){12 pacientes\\anotados};
-\node[capa,right=20mm of a,yshift=14mm](b){8 entrenamiento};
-\node[capa,right=20mm of a](c){2 validación};
-\node[salida,right=20mm of a,yshift=-14mm](d){2 prueba};
-\node[right=10mm of b,font=\small](bb){Ajustar pesos};
-\node[right=10mm of c,font=\small]{Elegir checkpoint y umbral};
-\node[right=10mm of d,font=\small]{Evaluación final};
-\foreach \b in {b,c,d}{\draw[flecha](a)--(\b);}
-\end{tikzpicture}\end{center}
-\pregunta{Evitar fuga de información}{Dos cortes vecinos comparten anatomía. ¿Qué ocurriría si uno estuviera en entrenamiento y otro en prueba?}
-\smallskip\small Hasta 8 cortes positivos y 2 negativos por paciente: muestra didáctica enriquecida, no un estudio completo.
-\end{frame}
-\begin{frame}{Pérdidas de segmentación}
-
+\begin{frame}{Binary Cross Entropy (BCE)}
 \begin{columns}[c,onlytextwidth]
-\column{.51\textwidth}
-\textbf{BCE: acierto por píxel}
-\[L_{BCE}=-\frac1M\sum_i[y_i\log p_i+(1-y_i)\log(1-p_i)]\]
-\textbf{Soft Dice: solapamiento diferenciable}
-\[D_s=\frac{2\sum_i p_i y_i+\epsilon}{\sum_i p_i+\sum_i y_i+\epsilon}\]
-\[L=0.5L_{BCE}+0.5(1-D_s)\]
-\column{.45\textwidth}\centering
-\includegraphics[width=\linewidth]{figures/taller02/probabilidad.png}\notafig
-\small Durante el entrenamiento usamos probabilidades continuas en soft Dice; el umbral se aplica al evaluar.
+\column{.53\textwidth}
+La BCE (entropía cruzada binaria) mide el error de clasificación de cada píxel.
+\[
+L_{\mathrm{BCE}}=-\frac1M\sum_{i=1}^{M}
+[y_i\log p_i+(1-y_i)\log(1-p_i)]
+\]
+\begin{itemize}
+\item $y_i\in\{0,1\}$ es la etiqueta verdadera.
+\item $p_i=\sigma(z_i)$ es la probabilidad de bazo.
+\item $M$ es el número de píxeles.
+\end{itemize}
+\column{.43\textwidth}
+\textbf{Ejemplo para un píxel de bazo ($y_i=1$)}
+\begin{center}
+\begin{tabular}{cc}\toprule
+$p_i$ & BCE por píxel\\\midrule
+0.9 & 0.105\\
+0.1 & 2.303\\\bottomrule
+\end{tabular}
+\end{center}
+La pérdida disminuye cuando aumenta la probabilidad de la clase verdadera.
 \end{columns}
-\smallskip\pregunta{En PyTorch}{La red entrega logits. BCEWithLogitsLoss incorpora la sigmoide: no aplicarla antes.}
+\medskip
+\pregunta{En PyTorch}{BCEWithLogitsLoss recibe los logits e incorpora la sigmoide.}
 \end{frame}
-\begin{frame}{Métricas: solapamiento y errores}
 
-\centering\includegraphics[width=.8\linewidth]{figures/taller02/dice_ejemplo.png}
+\begin{frame}{Dice e IoU · Solapamiento de máscaras}
+\small Dice toma su nombre de Lee R. Dice (1945). IoU significa \emph{Intersection over Union}, también llamado índice de Jaccard. Ambos varían entre 0 y 1; un valor de 1 indica coincidencia perfecta.
+\begin{center}
+\includegraphics[width=.73\linewidth,height=2.65cm,keepaspectratio]{figures/taller02/dice_ejemplo.png}
+\end{center}
+Sean $A$ la máscara predicha y $B$ la máscara de referencia.
 \begin{columns}[T,onlytextwidth]
-\column{.48\textwidth}\[Dice=\frac{2TP}{2TP+FP+FN}=\frac{16}{22}\approx0.73\]
-\column{.48\textwidth}\[IoU=\frac{TP}{TP+FP+FN}=\frac8{14}\approx0.57\]
+\column{.48\textwidth}
+\[
+D=\frac{2|A\cap B|}{|A|+|B|}
+=\frac{16}{22}\approx0.73
+\]
+\column{.48\textwidth}
+\[
+IoU=\frac{|A\cap B|}{|A\cup B|}
+=\frac{8}{14}\approx0.57
+\]
 \end{columns}
-\pregunta{Discusión}{Si el fondo ocupa el 97\% de la imagen, ¿qué exactitud obtiene una máscara vacía? ¿Qué Dice obtiene si hay órgano en la referencia?}
+\small TP = 8 píxeles comunes, FP = 2 sobrantes, FN = 4 omitidos.
+\par\smallskip{\scriptsize \href{https://doi.org/10.2307/1932409}{Dice (1945)} · \href{https://doi.org/10.1186/s12880-015-0068-x}{Taha y Hanbury (2015)}}
+\end{frame}
+
+\begin{frame}{Soft Dice y pérdida combinada}
+\begin{columns}[c,onlytextwidth]
+\column{.53\textwidth}
+\textbf{Soft Dice} usa las probabilidades $p_i\in[0,1]$ para medir el solapamiento con la máscara verdadera $y_i$ durante el entrenamiento.
+\[
+D_s=\frac{2\sum_i p_i y_i+\epsilon}
+{\sum_i p_i+\sum_i y_i+\epsilon}
+\]
+\[
+L_{\mathrm{Dice}}=1-D_s
+\qquad
+L=0.5L_{\mathrm{BCE}}+0.5L_{\mathrm{Dice}}
+\]
+\column{.44\textwidth}
+\centering\includegraphics[width=\linewidth]{figures/taller02/probabilidad.png}
+\par\smallskip
+{\small El umbral transforma las probabilidades en una máscara binaria para evaluar Dice e IoU.}
+\end{columns}
+\medskip
+\pregunta{Pérdida del taller}{BCE evalúa la predicción por píxel y soft Dice favorece el solapamiento del órgano. El término $\epsilon$ estabiliza el cociente.}
 \end{frame}
 
 \begin{frame}{Localizar falsos positivos y falsos negativos}
@@ -400,147 +508,139 @@ Resolución & $128^2$ & $64^2$ & $32^2$ & $16^2$ & $8^2$ & $4^2$\\\bottomrule
 \vspace{3mm}\pregunta{Interpretación}{Localiza ambos errores. ¿Un Dice global permite saber en qué borde falla el modelo?}
 \end{frame}
 
+\begin{frame}{BCE y Soft Dice · Pérdidas complementarias}
+\begin{columns}[T,onlytextwidth]
+\column{.47\textwidth}
+\textbf{BCE · Clasificación por píxel}
+\begin{itemize}
+\item Penaliza las probabilidades incorrectas de bazo y fondo.
+\item Tiene en cuenta todos los píxeles, incluidos los de fondo.
+\item Cuando el órgano ocupa pocos píxeles, el fondo puede dominar el promedio.
+\end{itemize}
+\column{.49\textwidth}
+\textbf{Soft Dice · Solapamiento del órgano}
+\begin{itemize}
+\item Favorece la coincidencia global entre la predicción y la etiqueta.
+\item Penaliza regiones sobrantes y omitidas en relación con el tamaño del órgano.
+\item Ayuda cuando hay desequilibrio entre bazo y fondo.
+\end{itemize}
+\end{columns}
+\[
+L=\alpha L_{\mathrm{BCE}}+(1-\alpha)(1-D_s),
+\qquad \boxed{\alpha=0.5}
+\]
+\small En nuestro cuaderno, ambas pérdidas tienen un peso de 0.5. Sus escalas y gradientes pueden ser distintos. Los pesos son hiperparámetros que se pueden ajustar con validación.
+\end{frame}
 \begin{frame}{Entrenar y seleccionar}
 
 \begin{center}\begin{tikzpicture}[node distance=7mm]
-\node[capa](x){Lote y máscara};\node[capa,right=of x](m){U-Net};
+\node[capa](x){Lote de TC};\node[capa,right=of x](m){U-Net};
 \node[capa,right=of m](z){Logits};\node[salida,right=of z](l){BCE + soft Dice};
+\node[capa,above=4mm of l] (gt) {Máscara verdadera};
+\draw[flecha](gt)--(l);
 \foreach \a/\b in {x/m,m/z,z/l}{\draw[flecha](\a)--(\b);}
 \draw[-{Latex},thick,naranja](l.south) to[bend left=30] node[below]{\small backward() y actualización con Adam} (m.south);
 \end{tikzpicture}\end{center}
-\begin{enumerate}\item Entrenamiento: ajustar pesos usando lotes y máscaras.
-\item Validación sin gradientes: elegir checkpoint y umbral.
-\item Prueba: Dice agregado por paciente y ejemplos de errores.\end{enumerate}
-\small Reportamos también cortes de fondo con algún falso positivo. Si ambas máscaras están vacías, definimos Dice=1.
+\begin{enumerate}
+\item \textbf{Entrenamiento.} U-Net predice logits por píxel. La pérdida los compara con la máscara verdadera. Backpropagation calcula los gradientes y Adam actualiza los pesos.
+\item \textbf{Validación.} Se evalúa el modelo para elegir los mejores pesos (checkpoint) y el umbral de segmentación.
+\item \textbf{Prueba.} Se evalúa el modelo seleccionado en pacientes reservados mediante Dice y la inspección de falsos positivos y falsos negativos.
+\end{enumerate}
 \end{frame}
-\section{Transferencia e implementación en PyTorch}
+\section{Transfer learning y encoder ResNet18}
+\begin{frame}{Transfer learning en imágenes médicas}
+\begin{columns}[T,onlytextwidth]
+\column{.47\textwidth}
+\textbf{Preentrenamiento en ImageNet}
+\begin{itemize}
+\item ImageNet-1K contiene imágenes naturales de 1000 categorías. Sus redes aprenden filtros de bordes, texturas y formas.
+\item Estos rasgos pueden ser útiles en imágenes médicas.
+\item Reutilizar pesos es atractivo cuando hay pocas imágenes médicas anotadas o recursos limitados.
+\end{itemize}
+\column{.49\textwidth}
+\textbf{Fine tuning}
+\begin{itemize}
+\item Adaptamos los pesos a las intensidades, anatomía y objetivo de segmentación de la TC.
+\item Con pocos datos podemos congelar el encoder y entrenar el decoder.
+\item Si disponemos de suficientes datos anotados y capacidad de cómputo, podemos ajustar parte o todo el encoder con una tasa de aprendizaje pequeña.
+\end{itemize}
+\end{columns}
+\smallskip
+\pregunta{Nuestro taller}{Por el tiempo y los recursos disponibles, utilizaremos una U-Net 2D con encoder ResNet18 preentrenado, mediante SMP (Segmentation Models PyTorch).}
+{\scriptsize La utilidad de los pesos de ImageNet depende de la tarea y de los datos. \href{https://arxiv.org/abs/1902.07208}{Raghu et al. (2019).}}
+\end{frame}
+\begin{frame}{Redes residuales · ResNet18}
+\begin{center}
+\begin{tikzpicture}[node distance=7mm]
+\node[capa](x){Entrada $x$};
+\node[capa,right=of x](c1){Conv $3\times3$\\BatchNorm + ReLU};
+\node[capa,right=of c1](c2){Conv $3\times3$\\BatchNorm};
+\node[draw=naranja,fill=naranja!12,circle,minimum size=8mm,right=of c2](s){$+$};
+\node[salida,right=of s](y){ReLU\\Salida};
+\draw[flecha](x)--(c1);
+\draw[flecha](c1)--(c2);
+\draw[flecha](c2)--node[above,font=\scriptsize]{$F(x)$}(s);
+\draw[flecha](s)--(y);
+\draw[-{Latex},thick,naranja,rounded corners=2pt](x.north)--++(0,1.1)-|node[pos=.25,above,font=\small]{Conexión residual $x$}(s.north);
+\end{tikzpicture}
+\end{center}
+\[
+y=\operatorname{ReLU}\big(F(x)+x\big)
+\]
+\begin{itemize}
+\item ResNet18 es una CNN de clasificación de 18 capas.
+\item La rama convolucional aprende $F(x)$ y la conexión directa facilita el flujo de gradientes.
+\item Si las dimensiones cambian, ResNet puede usar una proyección en la conexión residual.
+\end{itemize}
+\pregunta{ResNet18 como encoder}{Las conexiones residuales suman mapas dentro de un bloque. Las skip connections de nuestra U-Net concatenan mapas del encoder y decoder.}
+\end{frame}
 \begin{frame}{Transferencia y fine tuning}
-
+\small
 \begin{center}\begin{tikzpicture}[node distance=8mm]
-\node[capa](e){Encoder congelado\\ImageNet};
+\node[capa](e){ResNet18 congelada\\Pesos ImageNet};
 \node[salida,right=of e](d){Decoder entrenable\\Inicialización aleatoria};
-\node[capa,below=12mm of e](f){Encoder: layer4 entrenable\\LR $10^{-5}$};
+\node[capa,below=7mm of e](f){Encoder: layer4 entrenable\\LR $10^{-5}$};
 \node[salida,right=of f](g){Decoder entrenable\\LR $10^{-4}$};
 \draw[flecha](e)--(d);\draw[flecha](f)--(g);
 \draw[flecha](e)--node[left,font=\small]{Descongelar}(f);
 \node[right=5mm of d,font=\small,align=left]{Etapa 1\\3 épocas · LR $10^{-3}$};
 \node[right=5mm of g,font=\small,align=left]{Etapa 2\\2 épocas};
 \end{tikzpicture}\end{center}
-\begin{itemize}\item El preentrenamiento pertenece al encoder; el decoder aprende las máscaras.
-\item BatchNorm del encoder permanece en eval(). No se garantiza una mejora.\end{itemize}
+\begin{itemize}\item El decoder aprende las máscaras de TC.
+\item BatchNorm del encoder permanece en eval() para conservar las estadísticas del preentrenamiento con lotes pequeños.\end{itemize}
 \pregunta{Antes de ejecutar}{¿Qué parámetros recibirán gradientes en cada etapa?}
 \end{frame}
-\begin{frame}{¿De dónde salen los pesos?}
-
+\section{Cierre}
+\begin{frame}{Taller práctico}
 \begin{columns}[T,onlytextwidth]
-\column{.31\textwidth}\textbf{Torchvision}\par\smallskip
-Arquitecturas y pesos seleccionados mediante \texttt{weights}.\par\medskip
-\textcolor{verde}{Descarga y caché}\par Transformaciones asociadas a cada peso.
-\column{.31\textwidth}\textbf{SMP}\par\smallskip
-Construye U-Net y otras redes de segmentación.\par\medskip
-\textcolor{verde}{Encoder ImageNet}\par Decoder nuevo para nuestra tarea.
-\column{.31\textwidth}\textbf{Hugging Face Hub}\par\smallskip
-Aloja modelos, configuraciones y fichas.\par\medskip
-\textcolor{verde}{Carga según biblioteca}\par No todos admiten \texttt{from\_pretrained}.
+\column{.48\textwidth}
+\textbf{Aplicación}
+\begin{itemize}
+\item Segmentar el bazo en cortes de tomografía computarizada.
+\item Entrenar una U-Net 2D con un encoder ResNet18 preentrenado.
+\item Inspeccionar las predicciones y sus errores.
+\end{itemize}
+\column{.48\textwidth}
+\textbf{Trabajo con el cuaderno}
+\begin{itemize}
+\item Explorar imágenes y máscaras anotadas.
+\item Entrenar y evaluar el modelo con los datos disponibles.
+\item Interpretar métricas y superposiciones.
+\end{itemize}
 \end{columns}
-\vspace{6mm}\pregunta{Leer la ficha}{Revisa modalidad, clases, canales, preprocesamiento, datos de entrenamiento y licencia. ¿Un modelo de fotografías sirve directamente para TC?}
+\vspace{4mm}
+La guía del taller indicará las celdas y actividades que desarrollaremos.
 \end{frame}
-\begin{frame}{Guardar y volver a cargar}
 
-\begin{center}\begin{tikzpicture}[node distance=8mm]
-\node[capa](a){Arquitectura\\compatible};\node[capa,right=of a](b){state\_dict\\Pesos y buffers};
-\node[salida,right=of b](c){Mismo preprocesamiento\\y umbral};
-\draw[flecha](a)--(b);\draw[flecha](b)--(c);
-\end{tikzpicture}\end{center}
-\begin{itemize}\item Guardar versiones, ventana, normalización, clases y particiones.
-\item Al cambiar clases puede ser necesario reemplazar la cabeza.
-\item Al descongelar parámetros, incluirlos en el optimizador.
-\item Congelar parámetros no fija las estadísticas de BatchNorm.\end{itemize}
-\end{frame}
-\begin{frame}[fragile]{Pesos y U-Net en PyTorch}
-
-\begin{lstlisting}
-from torchvision.models import resnet18, ResNet18_Weights
-red = resnet18(weights=ResNet18_Weights.IMAGENET1K_V1)
-import segmentation_models_pytorch as smp
-modelo = smp.Unet(
-    "resnet18", encoder_weights="imagenet",
-    in_channels=3, classes=1, activation=None,
-    decoder_channels=(64, 32, 16, 8, 8),
-)
-modelo.encoder.requires_grad_(False)
-\end{lstlisting}
-\pregunta{Localiza en el código}{¿Dónde se eligen los pesos, el número de clases y la salida de logits sin activación?}
-\end{frame}
-\section{Qué automatiza nnU-Net}
-\begin{frame}{nnU-Net: qué configura}
-
-\begin{columns}[T,onlytextwidth]
-\column{.46\textwidth}\textbf{Propiedades de los datos}
-\begin{itemize}\item Tamaños de imagen y volumen.
-\item Espaciado físico de los vóxeles.
-\item Intensidades y modalidades.\end{itemize}
-\column{.50\textwidth}\textbf{Decisiones del sistema}
-\begin{itemize}\item Normalización y remuestreo.
-\item Tamaño de patch, profundidad, kernels y strides.
-\item Entrenamiento, validación y posprocesado.\end{itemize}
-\end{columns}
-\vspace{5mm}\pregunta{Idea central}{nnU-Net convierte propiedades de los datos en un procedimiento de segmentación. No es un checkpoint universal ni una única arquitectura fija.}
-\end{frame}
-\begin{frame}{nnU-Net: forma y arquitectura}
-
-\begin{columns}[c,onlytextwidth]
-\column{.45\textwidth}\centering
-\begin{tikzpicture}
-\foreach \i in {4,3,2,1,0}{\filldraw[fill=verde!10,draw=verde](.15*\i,.15*\i) rectangle ++(2.4,2.4);}
-\draw[naranja,very thick](0,0)rectangle(2.4,2.4);
-\node[below,align=center]at(1.5,-.3){\small 2D: un corte $H\times W$\\\small 3D: bloque $D\times H\times W$};
-\end{tikzpicture}
-\column{.51\textwidth}\begin{itemize}
-\item U-Net 2D: tensores $(N,C,H,W)$.
-\item U-Net 3D: tensores $(N,C,D,H,W)$ y convoluciones 3D.
-\item Puede planificar baja resolución y una cascada de refinamiento.
-\item Conserva encoder, decoder y skips; la topología depende del plan y preset.\end{itemize}
-\end{columns}
-\end{frame}
-\begin{frame}{nnU-Net: de los datos a una arquitectura}
-\centering
-\begin{tikzpicture}[node distance=7mm,every node/.style={font=\small}]
-\node[capa](a){Datos: tamaños, espaciado, intensidades};
-\node[capa,below=of a](b){Huella y planes: patches, kernels, profundidad};
-\node[capa,below left=8mm and 5mm of b](c){U-Net 2D\\$N,C,H,W$};
-\node[capa,below right=8mm and 5mm of b](d){U-Net 3D / cascada\\$N,C,D,H,W$};
-\node[salida,below=23mm of b](e){Validación y selección de configuración};
-\draw[flecha](a)--(b);\draw[flecha](b)--(c);\draw[flecha](b)--(d);
-\draw[flecha](c)--(e);\draw[flecha](d)--(e);
-\end{tikzpicture}
-\end{frame}
-\begin{frame}{nnU-Net: flujo de trabajo}
-
-\begin{center}\begin{tikzpicture}[node distance=7mm,every node/.append style={font=\small}]
-\node[capa](a){Datos y\\dataset.json};\node[capa,right=of a](b){Huella, planes y\\preprocesamiento};
-\node[capa,right=of b](c){Entrenamiento\\por folds};
-\node[capa,below=10mm of c](d){Comparar configuraciones\\y posprocesado};
-\node[salida,left=of d](e){Inferencia};
-\foreach \x/\y in {a/b,b/c,c/d,d/e}{\draw[flecha](\x)--(\y);}
-\end{tikzpicture}\end{center}
-\begin{itemize}\item Habitualmente usa validación cruzada de cinco folds.
-\item Puede comparar configuraciones y ensembles.
-\item En clase explicamos el sistema; el cuaderno ejecuta una U-Net con SMP.\end{itemize}
-\end{frame}
-\section{Práctica y entrega}
-\begin{frame}{Práctica y entrega}
-
-\small\begin{center}\begin{tabular}{rl}\toprule
-Minutos de práctica & Actividad y evidencia\\\midrule
-0--15 & A: imagen, máscara, formas y separación por paciente\\
-15--30 & B: inspección del encoder y explicación de skips\\
-30--55 & C: entrenamiento, ajuste fino y curvas\\
-55--75 & D: umbral de validación, Dice por caso y error\\
-75--90 & E: ficha de modelo y entrega\\\bottomrule
-\end{tabular}\end{center}
-\pregunta{Entrega}{Cuaderno con respuestas A--E, configuración, tabla por paciente y una superposición interpretada.}
-\smallskip Usar GPU si está disponible y registrar tiempos. El modo simulado sin preentrenamiento permite ensayar el flujo; no mide desempeño en TC.
+\begin{frame}{Conclusiones}
+\begin{itemize}
+\item La segmentación produce una predicción para cada píxel.
+\item U-Net combina contexto y detalles espaciales mediante encoder, decoder y skip connections.
+\item Las pérdidas y métricas permiten entrenar y valorar la calidad de las máscaras.
+\item El preentrenamiento puede servir como punto de partida para adaptar modelos a imágenes médicas.
+\end{itemize}
+\vspace{5mm}
+\pregunta{Para cerrar}{¿Qué información aporta la máscara de segmentación que no ofrece una etiqueta por imagen?}
 \end{frame}
 
 \begin{frame}{Referencias para continuar}

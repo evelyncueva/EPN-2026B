@@ -1,0 +1,917 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noshorthands]{babel}
+\usepackage{amsmath,amssymb,booktabs,geometry,xcolor,tikz,listings,hyperref}
+\usetikzlibrary{positioning,arrows.meta,calc,matrix}
+\geometry{margin=2.2cm}\usepackage{fancyhdr}\pagestyle{fancy}\fancyhf{}\fancyhead[L]{\small Taller 17 · Segmentación}\fancyhead[R]{\small Guía de estudio}\fancyfoot[C]{\thepage}\setlength{\headheight}{15pt}
+\definecolor{azul}{HTML}{245A81}
+\definecolor{verde}{HTML}{207D75}
+\definecolor{gris}{HTML}{F1F4F6}
+\hypersetup{colorlinks=true,linkcolor=azul,urlcolor=azul}
+\lstset{language=Python,basicstyle=\ttfamily\small,backgroundcolor=\color{gris},keywordstyle=\color{azul}\bfseries,commentstyle=\color{verde},breaklines=true,showstringspaces=false,frame=single,rulecolor=\color{gray!30},columns=fullflexible}
+\tikzset{bloque/.style={draw=azul,rounded corners,fill=azul!7,align=center,minimum height=9mm,font=\small},flecha/.style={-{Latex},thick,draw=azul}}
+\newcommand{\figcap}[1]{\par\smallskip{\small\itshape #1}\par}
+\newcommand{\digito}[3]{\begin{scope}[shift={(#1,#2)},scale=.09]\fill[black!90] (0,0) rectangle (28,28);\draw[white,line width=2.5pt,line cap=round,line join=round] (6+#3,21) -- (21+#3,21) -- (11+#3,5);\end{scope}}
+\lstset{basicstyle=\ttfamily\footnotesize,keepspaces=true,literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {ñ}{{\~n}}1 {Á}{{\'A}}1 {É}{{\'E}}1 {·}{{$\cdot$}}1 {×}{{$\times$}}1}
+\title{\textbf{Segmentación de imágenes de TC con U-Net}\\\large Guía de estudio del Taller 17: práctica guiada}
+\author{}\date{}
+\begin{document}\setlength{\emergencystretch}{3em}\maketitle
+Esta guía acompaña al cuaderno \texttt{17-Taller-Segmentacion-TC-Guiado-v4.ipynb} y a la presentación de 43 diapositivas. Está dirigida a estudiantes que conocen las bases de CNN y han recibido la clase teórica. Las figuras son esquemas didácticos; no representan resultados clínicos ni de entrenamiento. Los números de celda se cuentan desde 0 en el archivo Jupyter, no corresponden a los contadores de ejecución.
+{\small\tableofcontents}\clearpage
+\section{Del problema de clasificación a la segmentación}
+En MNIST se estima una clase por imagen; en TC se estima una clase por píxel. Para un lote de $N$ cortes, la red del taller representa una aplicación $f_\theta:\mathbb R^{N\times3\times128\times128}\to\mathbb R^{N\times1\times128\times128}$. Los tres canales se derivan de una sola imagen de intensidad. La máscara tiene un canal: 1 para bazo, 0 para fondo. No se utiliza Flatten porque se necesita una salida espacial alineada con la entrada.
+\begin{center}
+\begin{tikzpicture}
+\node[bloque,text width=10cm] (n0) at (0,0.0) {TC y máscara de referencia};
+\node[bloque,text width=10cm] (n1) at (0,-1.12) {Preparación de datos y partición por paciente};
+\draw[flecha] (n0)--(n1);
+\node[bloque,text width=10cm] (n2) at (0,-2.24) {Métodos de referencia y métricas};
+\draw[flecha] (n1)--(n2);
+\node[bloque,text width=10cm] (n3) at (0,-3.3600000000000003) {U-Net: encoder ResNet18 y decoder};
+\draw[flecha] (n2)--(n3);
+\node[bloque,text width=10cm] (n4) at (0,-4.48) {Entrenamiento del decoder y ajuste fino};
+\draw[flecha] (n3)--(n4);
+\node[bloque,text width=10cm] (n5) at (0,-5.6000000000000005) {Selección de checkpoint y umbral en validación};
+\draw[flecha] (n4)--(n5);
+\node[bloque,text width=10cm] (n6) at (0,-6.720000000000001) {Evaluación final en prueba};
+\draw[flecha] (n5)--(n6);
+
+\end{tikzpicture}
+\figcap{Figura 1. Flujo completo de la práctica.}
+\end{center}
+\section{Configuración del entorno (sección 0)}
+SMP construye arquitecturas de segmentación y NiBabel lee volúmenes NIfTI. NumPy manipula matrices, Matplotlib visualiza y PyTorch implementa tensores, redes y optimización. \texttt{Path} representa rutas; \texttt{urlopen} abre una respuesta de red y \texttt{shutil} permite copiar sus bytes. La semilla ayuda a reproducir las inicializaciones, sin garantizar identidad exacta en todos los dispositivos. El modo simulado sirve para ensayar el flujo, no para medir desempeño en TC.
+\paragraph{Antes de comenzar.} Activa la GPU en Colab. La configuración habitual es \texttt{MODO="msd"}, \texttt{PREENTRENADO=True} y \texttt{PERFIL="taller"}. El notebook descarga y procesa automáticamente los NIfTI necesarios (aproximadamente 190 MB) y genera \texttt{msd\_bazo\_128.npz}; si existe, lo reutiliza. No necesitas preparar archivos por separado. Se requiere conexión para instalar dependencias y descargar datos y pesos. MSD significa Medical Segmentation Decathlon; no es un perfil de entrenamiento. Si falla la descarga, puedes usar el modo simulado sin pesos preentrenados, pero sus resultados no son clínicos.
+\paragraph{Código del cuaderno (celda 2).}
+\begin{lstlisting}
+# En Colab, ejecuta esta celda antes de los imports.
+%pip -q install segmentation-models-pytorch==0.5.0 nibabel
+\end{lstlisting}
+\paragraph{Código del cuaderno (celda 4).}
+\begin{lstlisting}
+import os
+import shutil
+from pathlib import Path
+from urllib.request import urlopen
+
+import matplotlib.pyplot as plt
+import numpy as np
+import torch
+from torch import nn
+from torch.nn import functional as F
+from torch.utils.data import DataLoader, TensorDataset
+
+SEMILLA = 26
+MODO = os.environ.get("TALLER17_MODO", "msd")  # "simulado" para el ensayo sin descargas
+LADO = 128
+LOTE = 8
+PERFIL = "taller"  # "extendido" para entrenar 20 + 10 epocas
+assert PERFIL in {"taller", "extendido"}
+EPOCAS_CABEZA, EPOCAS_AJUSTE = (3, 2) if PERFIL == "taller" else (20, 10)
+PREENTRENADO = (MODO == "msd")  # cambia a False para no descargar pesos
+DISPOSITIVO = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+print("Dispositivo:", DISPOSITIVO)
+# Son valores iniciales para el ensayo, no tiempos garantizados de Colab.
+RUTA_CORTES = Path("msd_bazo_128.npz")
+
+CASOS_ENT = (3, 9, 14, 19, 26, 31, 56, 63)
+CASOS_VAL = (8, 28)
+CASOS_PRUEBA = (10, 59)
+CASOS = CASOS_ENT + CASOS_VAL + CASOS_PRUEBA
+
+torch.set_num_threads(2)
+torch.manual_seed(SEMILLA)
+assert MODO in {"msd", "simulado"}
+assert len(set(CASOS)) == len(CASOS)
+\end{lstlisting}
+\section{A. Datos de TC y preparación (secciones 1 y 2)}
+\subsection{Volumen, corte y máscara}
+Un volumen NIfTI almacena intensidades y una transformación afín que relaciona índices y coordenadas físicas. La orientación canónica y la comparación de afines ayudan a garantizar correspondencia espacial. El corte \texttt{[:, :, z]} selecciona todos los índices de los dos primeros ejes y fija el tercero. La transposición convierte el corte al orden de filas y columnas utilizado en el cuaderno.
+\begin{center}
+\begin{tikzpicture}
+\foreach \i in {5,4,3,2,1,0}{\draw[fill=azul!12] (\i*.19,\i*.22) rectangle ++(2.6,2.6);}
+\fill[black!80] (0,0) rectangle (2.6,2.6);\fill[gray!65] (1.3,1.3) ellipse (1.15 and .94);\fill[gray!35] (1.9,1.4) ellipse (.28 and .55);
+\draw[flecha] (3.8,1.3)--(5,1.3);\fill[black!80] (5.3,0) rectangle ++(2.6,2.6);\fill[white] (7.2,1.4) ellipse (.28 and .55);
+\node at (1.3,-.35){Volumen y corte};\node at (6.6,-.35){Máscara binaria};
+\end{tikzpicture}
+\figcap{Figura 2. Corte axial y etiqueta esquemáticos.}
+\end{center}
+\subsection{Funciones auxiliares de descarga y muestreo}
+\texttt{descargar\_nifti(grupo, caso)} devuelve la ruta local y descarga solo si falta el archivo. Usa un temporal antes de renombrarlo. \texttt{preparar\_cortes(ruta)} lee cada imagen y etiqueta, comprueba forma y afín, selecciona hasta ocho cortes positivos y dos negativos mediante índices espaciados y guarda arreglos comprimidos. \texttt{any(axis=(0,1))} detecta presencia de bazo por corte; \texttt{flatnonzero} obtiene índices verdaderos; \texttt{linspace} selecciona posiciones distribuidas. La interpolación bilineal combina intensidades, mientras vecino más cercano conserva clases discretas. \texttt{[None,None]} añade lote y canal para interpolar; \texttt{[0,0]} retira esos ejes. \texttt{generar\_fantomas()} crea elipses con ruido y variación entre pacientes; no es una simulación física de TC.
+\paragraph{Código del cuaderno (celda 6).}
+\begin{lstlisting}
+def descargar_nifti(grupo, caso):
+    mirror = "https://huggingface.co/datasets/MedOtter/msd-spleen/resolve/main"
+    nombre = f"{grupo}/spleen_{caso}.nii.gz"
+    destino = Path("cache_msd_bazo") / nombre
+    if not destino.exists():
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        temporal = destino.with_suffix(".part")
+        with urlopen(f"{mirror}/{nombre}", timeout=60) as respuesta, temporal.open("wb") as salida:
+            shutil.copyfileobj(respuesta, salida)
+        temporal.replace(destino)
+    return destino
+
+
+def preparar_cortes(ruta):
+    try:
+        import nibabel as nib
+    except ModuleNotFoundError as error:
+        raise RuntimeError("Instala NiBabel con %pip install nibabel y vuelve a ejecutar esta celda.") from error
+
+    cortes, mascaras, casos, indices_z = [], [], [], []
+    for caso in CASOS:
+        volumen = nib.as_closest_canonical(nib.load(descargar_nifti("imagesTr", caso)))
+        etiqueta = nib.as_closest_canonical(nib.load(descargar_nifti("labelsTr", caso)))
+        if (len(volumen.shape) != 3 or volumen.shape != etiqueta.shape
+                or not np.allclose(volumen.affine, etiqueta.affine, atol=1e-3)):
+            raise ValueError(f"Imagen y máscara no están alineadas en el caso {caso}.")
+        mascara = np.asarray(etiqueta.dataobj) == 1
+        presencia = mascara.any(axis=(0, 1))
+        positivos = np.flatnonzero(presencia)
+        negativos = np.flatnonzero(~presencia)
+        if len(positivos) == 0:
+            raise ValueError(f"El caso {caso} no contiene la etiqueta esperada.")
+        muestra_pos = positivos[np.linspace(0, len(positivos) - 1, min(8, len(positivos)),
+                                             dtype=int)]
+        muestra_neg = negativos[np.linspace(0, len(negativos) - 1, min(2, len(negativos)),
+                                             dtype=int)]
+        for z in np.sort(np.concatenate((muestra_pos, muestra_neg))):
+            # La orientación canónica ordena los ejes x, y, z. Transponemos a fila, columna.
+            hu = torch.from_numpy(np.asarray(volumen.dataobj[:, :, z], dtype=np.float32).T.copy())
+            binaria = torch.from_numpy(mascara[:, :, z].T.copy()).float()
+            hu = F.interpolate(hu[None, None], size=(LADO, LADO), mode="bilinear",
+                               align_corners=False, antialias=True)[0, 0]
+            binaria = F.interpolate(binaria[None, None], size=(LADO, LADO),
+                                    mode="nearest")[0, 0]
+            cortes.append(hu.round().clamp(-32768, 32767).numpy().astype(np.int16))
+            mascaras.append(binaria.numpy().astype(np.uint8))
+            casos.append(caso)
+            indices_z.append(z)
+        print(f"Caso {caso:02d} · {len(muestra_pos)} cortes con bazo y {len(muestra_neg)} de fondo")
+    with ruta.with_suffix(".part").open("wb") as archivo:
+        np.savez_compressed(archivo, hu=np.stack(cortes), mascara=np.stack(mascaras),
+                            caso=np.array(casos), z=np.array(indices_z))
+    ruta.with_suffix(".part").replace(ruta)
+
+
+def generar_fantomas():
+    rng = np.random.default_rng(SEMILLA)
+    y, x = np.mgrid[-1:1:complex(0, LADO), -1:1:complex(0, LADO)]
+    hu, mascaras, casos, indices_z = [], [], [], []
+    for caso in CASOS:
+        cx, cy = rng.uniform(0.25, 0.52), rng.uniform(-0.21, 0.15)
+        for z in range(10):
+            radio = np.sqrt(max(0.0, 1 - ((z - 4.5) / 4.4) ** 2))
+            bazo = ((x - cx) / 0.23) ** 2 + ((y - cy) / 0.29) ** 2 < radio ** 2
+            cuerpo = (x / 0.91) ** 2 + (y / 0.76) ** 2 < 1
+            otro_organo = ((x + 0.35) / 0.28) ** 2 + ((y + 0.1) / 0.35) ** 2 < 1
+            ruido = rng.normal(0, 14, x.shape)
+            hu.append(np.where(cuerpo, 3, -950) + 120 * bazo + 80 * otro_organo + ruido)
+            mascaras.append(bazo)
+            casos.append(caso)
+            indices_z.append(z)
+    return np.stack(hu), np.stack(mascaras), np.array(casos), np.array(indices_z)
+
+
+if MODO == "msd":
+    if not RUTA_CORTES.exists():
+        preparar_cortes(RUTA_CORTES)
+    with np.load(RUTA_CORTES, allow_pickle=False) as datos:
+        hu, mascaras, casos, indices_z = (datos[k] for k in ("hu", "mascara", "caso", "z"))
+else:
+    hu, mascaras, casos, indices_z = generar_fantomas()
+\end{lstlisting}
+\subsection{Inspección, particiones y ventana}
+Los cuatro arreglos del NPZ son HU, máscara, caso y z. Los asserts detectan incompatibilidades; no garantizan por sí solos calidad clínica. \texttt{isin} comprueba pertenencia a una lista de casos, \texttt{flatnonzero} recupera índices, y los conjuntos verifican que no haya pacientes compartidos. Se usan hasta 80/20/20 cortes de 8/2/2 pacientes. La selección enriquecida no representa la distribución de un volumen completo.
+\paragraph{Código del cuaderno (celda 8).}
+\begin{lstlisting}
+assert hu.shape == mascaras.shape == (len(casos), LADO, LADO)
+assert indices_z.shape == casos.shape == (len(hu),)
+assert set(np.unique(casos)) == set(CASOS)
+assert np.isin(mascaras, (0, 1)).all()
+
+print("Imágenes:", hu.shape, hu.dtype)
+print("Máscaras:", mascaras.shape, mascaras.dtype)
+print("Rango HU:", hu.min(), hu.max())
+print("Etiquetas:", np.unique(mascaras))
+\end{lstlisting}
+\paragraph{Código del cuaderno (celda 10).}
+\begin{lstlisting}
+idx_ent = np.flatnonzero(np.isin(casos, CASOS_ENT))
+idx_val = np.flatnonzero(np.isin(casos, CASOS_VAL))
+idx_prueba = np.flatnonzero(np.isin(casos, CASOS_PRUEBA))
+for nombre, indices in (("Entrenamiento", idx_ent), ("Validación", idx_val), ("Prueba", idx_prueba)):
+    print(f"{nombre}: {len(indices)} cortes · casos {np.unique(casos[indices])}")
+assert not set(casos[idx_ent]) & set(casos[idx_val])
+assert not set(casos[idx_ent]) & set(casos[idx_prueba])
+assert not set(casos[idx_val]) & set(casos[idx_prueba])
+\end{lstlisting}
+\begin{center}
+\begin{tikzpicture}
+\node[bloque] (a) at (0,0){12 pacientes};\node[bloque] (b) at (-4,-1.5){8 entrenamiento\\hasta 80 cortes};\node[bloque] (c) at (0,-1.5){2 validación\\hasta 20 cortes};\node[bloque] (d) at (4,-1.5){2 prueba\\hasta 20 cortes};\foreach \i in {b,c,d}{\draw[flecha](a)--(\i);}
+\end{tikzpicture}
+\figcap{Figura 3. Separación por paciente, no por corte.}
+\end{center}
+Las unidades Hounsfield (HU) cuantifican la atenuación de rayos X respecto al agua: aire aproximadamente $-1000$, agua $0$ HU. La ventana limita intensidades, no elimina píxeles ni modifica las etiquetas. La ventana se define por $T(h)=(\operatorname{clip}(h,-150,250)+150)/400$. Por debajo del límite la intensidad es cero, por encima es uno. \texttt{imshow} dibuja la matriz, \texttt{contour} superpone el borde a nivel 0.5. La función permite variar los límites para observar contraste.
+\paragraph{Código del cuaderno (celda 12).}
+\begin{lstlisting}
+def ventana(hu, inferior=-150, superior=250):
+    recortada = np.clip(hu.astype(np.float32), inferior, superior)
+    return (recortada - inferior) / (superior - inferior)
+
+con_bazo = mascaras[idx_ent].any(axis=(1, 2))
+i = idx_ent[np.flatnonzero(con_bazo)[0]]
+fig, ax = plt.subplots(1, 4, figsize=(13, 3))
+ax[0].imshow(ventana(hu[i]), cmap="gray", vmin=0, vmax=1)
+ax[0].set_title("Ventana de tejido blando")
+ax[1].imshow(ventana(hu[i], -1000, 1000), cmap="gray", vmin=0, vmax=1)
+ax[1].set_title("Ventana amplia")
+ax[2].imshow(mascaras[i], cmap="gray", vmin=0, vmax=1)
+ax[2].set_title("Referencia")
+ax[3].imshow(ventana(hu[i]), cmap="gray", vmin=0, vmax=1)
+ax[3].contour(mascaras[i], levels=[0.5], colors="orange")
+ax[3].set_title("Superposición")
+for eje in ax: eje.axis("off")
+fig.suptitle(f"{MODO} · caso {casos[i]} · corte {indices_z[i]}")
+plt.tight_layout(); plt.show()
+\end{lstlisting}
+\begin{center}
+\begin{tikzpicture}
+\draw[->] (-.3,0)--(10,0) node[right]{HU};\draw[->] (0,-.2)--(0,3) node[above]{$T(h)$};\draw[azul,very thick] (0,0)--(3,0)--(7,2.5)--(9.5,2.5);\draw[dashed] (7,0)--(7,2.5)--(0,2.5);\node[below] at (3,0){$-150$};\node[below] at (7,0){$250$};\node[left] at (0,2.5){1};\node[below] at (0,0){0};
+\end{tikzpicture}
+\figcap{Figura 4. Ventana de tejido blando: saturación y escala lineal (eje HU esquemático).}
+\end{center}
+\subsection{Tensores, canales y broadcasting}
+\texttt{from\_numpy} convierte arreglos; \texttt{float()} usa float32; \texttt{unsqueeze(1)} inserta un canal; \texttt{repeat(1,3,1,1)} replica exclusivamente ese eje. \texttt{view(1,3,1,1)} prepara los vectores de media y desviación para broadcasting: $\tilde x_{n,c,h,w}=(x_{n,c,h,w}-\mu_c)/\sigma_c$. Los canales replicados dejan de ser idénticos tras normalizar. Las etiquetas son float32 de valor 0 o 1 para BCE, no enteros largos como en MNIST.
+\paragraph{¿De dónde salen las constantes?} Son los valores por canal RGB establecidos para los pesos de ResNet18 en la \href{https://docs.pytorch.org/vision/stable/models/generated/torchvision.models.resnet18.html}{documentación de Torchvision}: medias $(0.485,0.456,0.406)$ y desviaciones $(0.229,0.224,0.225)$. No se estiman con las TC. El vector de forma $(3,)$ se reorganiza a $(1,3,1,1)$ para alinear el eje de canales, no el ancho. Para un píxel de intensidad 0.5, los tres canales normalizados valen aproximadamente 0.066, 0.196 y 0.418. Se adapta la entrada al encoder sin añadir información anatómica; las máscaras no se normalizan ni se replican.
+\paragraph{Entradas y objetivos.} Son imágenes y etiquetas, respectivamente. Con diez cortes por cada uno de ocho pacientes, las entradas de entrenamiento tienen forma $(80,3,128,128)$ y las etiquetas $(80,1,128,128)$. Con lotes de ocho hay diez iteraciones por época. Validación y prueba tienen hasta 20 cortes cada una.
+\paragraph{Código del cuaderno (celda 14).}
+\begin{lstlisting}
+x = ventana(hu[idx_ent])
+print("NumPy normalizado:", x.shape, x.min(), x.max())
+x = torch.from_numpy(x).float()
+print("Tensor:", x.shape, x.dtype)
+\end{lstlisting}
+\paragraph{Código del cuaderno (celda 16).}
+\begin{lstlisting}
+x = x.unsqueeze(1)
+print("Un canal:", x.shape)
+x = x.repeat(1, 3, 1, 1)
+print("Tres canales:", x.shape)
+\end{lstlisting}
+\paragraph{Código del cuaderno (celda 18).}
+\begin{lstlisting}
+media = torch.tensor([0.485, 0.456, 0.406]).view(1, 3, 1, 1)
+desviacion = torch.tensor([0.229, 0.224, 0.225]).view(1, 3, 1, 1)
+x = (x - media) / desviacion
+print("Entrada final:", x.shape)
+y = torch.from_numpy(mascaras[idx_ent]).float().unsqueeze(1)
+print("Objetivo:", y.shape, y.dtype)
+\end{lstlisting}
+\paragraph{Código del cuaderno (celda 20).}
+\begin{lstlisting}
+def entradas(indices):
+    x = torch.from_numpy(ventana(hu[indices])).float()
+    x = x.unsqueeze(1)
+    x = x.repeat(1, 3, 1, 1)
+    return (x - media) / desviacion
+
+def objetivos(indices):
+    y = torch.from_numpy(mascaras[indices]).float()
+    return y.unsqueeze(1)
+
+x_ent, x_val = entradas(idx_ent), entradas(idx_val)
+y_ent, y_val = objetivos(idx_ent), objetivos(idx_val)
+print(x_ent.shape, y_ent.shape, x_val.shape, y_val.shape)
+\end{lstlisting}
+\begin{center}
+\begin{tikzpicture}
+\node[bloque,text width=10cm] (n0) at (0,0.0) {$(N,128,128)$: intensidades normalizadas};
+\node[bloque,text width=10cm] (n1) at (0,-1.12) {$(N,1,128,128)$: añadir eje de canal};
+\draw[flecha] (n0)--(n1);
+\node[bloque,text width=10cm] (n2) at (0,-2.24) {$(N,3,128,128)$: replicar canal};
+\draw[flecha] (n1)--(n2);
+\node[bloque,text width=10cm] (n3) at (0,-3.3600000000000003) {$(N,3,128,128)$: normalizar por canal};
+\draw[flecha] (n2)--(n3);
+
+\end{tikzpicture}
+\figcap{Figura 5. Evolución del tensor de entrada.}
+\end{center}
+\texttt{entradas(indices)} encapsula el preprocesamiento; \texttt{objetivos(indices)} selecciona máscaras y añade un canal. Prueba se reserva hasta la evaluación final. Para un lote de una imagen, \texttt{x\_ent[:1]} conserva cuatro ejes, mientras \texttt{x\_ent[0]} elimina el eje del lote.
+\section{B. Medir antes de aprender (sección 3)}
+Para máscaras booleanas $P,G$, TP cuenta la intersección, FP cuenta predicción fuera de la referencia y FN referencia omitida. \texttt{\&} significa intersección, \texttt{\textasciitilde} negación. El ejemplo de la diapositiva 25 usa TP=8, FP=2, FN=4: Dice=$16/22$ e IoU=$8/14$.
+\paragraph{Código del cuaderno (celda 23).}
+\begin{lstlisting}
+real = np.zeros((5, 5), dtype=bool)
+pred = np.zeros_like(real)
+real[1:4, :4] = True
+pred[1:3, :] = True
+TP = np.sum(pred & real)
+FP = np.sum(pred & ~real)
+FN = np.sum(~pred & real)
+print("TP, FP, FN:", TP, FP, FN)
+print("Dice:", 2*TP/(2*TP+FP+FN), "IoU:", TP/(TP+FP+FN))
+fig, ax = plt.subplots(1, 3, figsize=(8, 3))
+for eje, matriz, titulo in zip(ax, [real, pred, (pred & real)+2*(pred & ~real)+3*(~pred & real)], ["Referencia", "Predicción", "TP=1, FP=2, FN=3"]):
+    eje.imshow(matriz, interpolation="nearest"); eje.set_title(titulo); eje.axis("off")
+plt.show()
+\end{lstlisting}
+\begin{center}
+\begin{tikzpicture}
+\foreach \k in {0,1,2}{\foreach \i in {0,...,4}{\foreach \j in {0,...,4}{\def\col{gray!10}\ifnum\k=0 \ifnum\i>0 \ifnum\i<4 \ifnum\j<4 \def\col{azul!70}\fi\fi\fi\fi\ifnum\k=1 \ifnum\i>0 \ifnum\i<3 \def\col{verde!70}\fi\fi\fi\ifnum\k=2 \ifnum\i>0 \ifnum\i<3 \ifnum\j<4 \def\col{verde!80}\else\def\col{orange!80}\fi\fi\fi\ifnum\i=3 \ifnum\j<4 \def\col{blue!55}\fi\fi\fi\filldraw[fill=\col,draw=white] (\k*4+\j*.55,-\i*.55) rectangle ++(.55,.55);}}}\node at (1.35,-2.8){Referencia: 12};\node at (5.35,-2.8){Predicción: 10};\node[align=center] at (9.35,-2.9){TP 8, FP 2, FN 4};
+\end{tikzpicture}
+\figcap{Figura 6. Verde: intersección; naranja: FP; azul: FN.}
+\end{center}
+\[D=\frac{2TP}{2TP+FP+FN},\qquad IoU=\frac{TP}{TP+FP+FN}.\]
+\texttt{metricas\_por\_caso} selecciona cortes del mismo caso y cuenta píxeles antes de dividir; devuelve tuplas (caso, Dice, IoU). Si ambas máscaras están vacías, asigna 1. \texttt{informar} promedia por paciente, calcula exactitud global y la fracción de cortes sin órgano con algún FP. \texttt{registrar} guarda resultados en el diccionario de validación. La exactitud puede ser alta aun prediciendo solo fondo. No se promedian los Dice de los cortes: se acumulan TP, FP y FN de los cortes seleccionados de cada paciente y después se promedian los Dice de los pacientes, con igual peso por paciente. La exactitud, en cambio, se calcula globalmente por píxel. La tasa de FP en cortes vacíos cuenta cortes con al menos un píxel positivo incorrecto, no la proporción de píxeles erróneos. Si no hay cortes vacíos, se devuelve \texttt{None}.
+\paragraph{Código del cuaderno (celda 25).}
+\begin{lstlisting}
+def metricas_por_caso(prediccion, real, ids):
+    tabla = []
+    for caso in np.unique(ids):
+        p = prediccion[ids == caso].bool()
+        g = real[ids == caso].bool()
+        tp = (p & g).sum().item()
+        fp = (p & ~g).sum().item()
+        fn = (~p & g).sum().item()
+        d = 2*tp + fp + fn
+        u = tp + fp + fn
+        tabla.append((int(caso), 2*tp/d if d else 1., tp/u if u else 1.))
+    return tabla
+
+def informar(nombre, prediccion, real, ids):
+    tabla = metricas_por_caso(prediccion, real, ids)
+    dice = np.mean([fila[1] for fila in tabla])
+    iou = np.mean([fila[2] for fila in tabla])
+    exactitud = (prediccion.bool() == real.bool()).float().mean().item()
+    fondo = ~real.bool().flatten(1).any(1)
+    fp_fondo = prediccion[fondo].flatten(1).any(1).float().mean().item() if fondo.any() else None
+    print(f"{nombre}: Dice={dice:.3f}, IoU={iou:.3f}, exactitud={exactitud:.3f}")
+    print("  Caso, Dice, IoU:", tabla, "· tasa FP en cortes vacíos:", fp_fondo)
+    return dice, iou
+
+comparacion = {}
+def registrar(nombre, pred):
+    comparacion[nombre] = informar(nombre, pred, y_val, casos[idx_val])
+\end{lstlisting}
+Los baselines son máscara vacía, umbral de intensidad (0.5 equivale a 50 HU dentro de la ventana) y máscara fija, derivada exclusivamente de la frecuencia espacial de las máscaras de entrenamiento. \texttt{mean(0,keepdim=True)} conserva un eje de tamaño 1; \texttt{expand\_as} difunde la máscara a todos los cortes. No se optimizan los baselines con prueba. La máscara fija es idéntica para todos los cortes: un píxel se incluye si aparece en al menos el 25\% de las etiquetas de entrenamiento. El umbral HU no es el umbral de probabilidad de U-Net.
+\paragraph{Código del cuaderno (celda 27).}
+\begin{lstlisting}
+pred_vacia = torch.zeros_like(y_val, dtype=torch.bool)
+pred_umbral = torch.from_numpy(ventana(hu[idx_val]) >= 0.5).unsqueeze(1)
+mascara_fija = y_ent.mean(0, keepdim=True) >= 0.25
+registrar("Máscara vacía", pred_vacia)
+registrar("Umbral de intensidad", pred_umbral)
+registrar("Máscara fija", mascara_fija.expand_as(y_val))
+\end{lstlisting}
+\section{B. Construcción e inspección de U-Net (sección 4)}
+El encoder ResNet18 extrae características y reduce la resolución. El decoder expande la rejilla y combina características a igual resolución. Las conexiones residuales de ResNet suman $F(x)+x$ (con proyección si hace falta); las skip connections de U-Net concatenan canales. SMP implementa las clases: \texttt{Unet}, módulos encoder, decoder y segmentation\_head. Los pesos ImageNet inicializan el encoder, no el decoder ni la cabeza. Conceptualmente la cabeza es la etapa final del decoder, aunque SMP la implementa como módulo separado; transforma ocho canales de características en un logit por píxel. \texttt{activation=None} devuelve logits. Atención: la cabeza conceptual de las diapositivas es 1 por 1, pero el cuaderno documenta que SMP 0.5.0 usa por defecto una convolución 3 por 3 con padding; se inspecciona el módulo real.
+\paragraph{Código del cuaderno (celda 29).}
+\begin{lstlisting}
+import segmentation_models_pytorch as smp
+print("PyTorch", torch.__version__, "SMP", __import__("importlib.metadata", fromlist=["version"]).version("segmentation-models-pytorch"))
+modelo = smp.Unet(
+    encoder_name="resnet18", encoder_weights="imagenet" if PREENTRENADO else None,
+    in_channels=3, classes=1, activation=None,
+    decoder_channels=(64, 32, 16, 8, 8),
+).to(DISPOSITIVO)
+\end{lstlisting}
+\begin{center}
+\begin{tikzpicture}
+\foreach \i/\c/\r in {0/3/128,1/64/64,2/64/32,3/128/16,4/256/8,5/512/4}{\node[bloque,minimum width=2.4cm] (e\i) at (0,-\i*.85){$\c\times\r^2$};}\foreach \i/\c/\r in {0/8/128,1/8/64,2/16/32,3/32/16,4/64/8}{\node[bloque,fill=verde!12,minimum width=2.4cm] (d\i) at (7,-\i*.85){$\c\times\r^2$};}\foreach \i in {0,...,4}{\pgfmathtruncatemacro{\j}{\i+1}\draw[flecha](e\i)--(e\j);}\foreach \i in {0,...,3}{\pgfmathtruncatemacro{\j}{\i+1}\draw[flecha](d\j)--(d\i);}\foreach \i in {1,...,4}{\draw[orange,thick,dashed,-{Latex}](e\i)--(d\i);}\draw[flecha](e5.east)-|(d4.south);\node[above=3mm of e0]{Encoder};\node[above=3mm of d0]{Decoder};\node[bloque,right=6mm of d0] (out){$1\times128^2$};\draw[flecha](d0)--(out);
+\end{tikzpicture}
+\figcap{Figura 7. Canales y resoluciones de U-Net; se omite el eje de lote.}
+\end{center}
+\texttt{eval()} cambia el comportamiento de BatchNorm y otras capas; \texttt{no\_grad()} evita registrar gradientes. \texttt{enumerate} devuelve índice y mapa. El nivel 0 es la entrada; el nivel 5 es $(1,512,4,4)$. \texttt{mapas[1][0,canal]} selecciona una imagen y un canal. \texttt{detach().cpu().numpy()} separa del grafo, mueve a CPU y convierte a NumPy.
+\paragraph{Código del cuaderno (celda 31).}
+\begin{lstlisting}
+modelo.eval()
+ejemplo = x_ent[:1].to(DISPOSITIVO)
+with torch.no_grad():
+    mapas = modelo.encoder(ejemplo)
+    for nivel, mapa in enumerate(mapas):
+        print("Encoder", nivel, tuple(mapa.shape))
+print("Cabeza:", modelo.segmentation_head)
+print("Parámetros:", sum(p.numel() for p in modelo.parameters()))
+\end{lstlisting}
+\paragraph{Código del cuaderno (celda 33).}
+\begin{lstlisting}
+fig, ax = plt.subplots(1, 4, figsize=(10, 3))
+for canal, eje in enumerate(ax):
+    eje.imshow(mapas[1][0, canal].detach().cpu().numpy(), cmap="viridis")
+    eje.set_title(f"Canal {canal}"); eje.axis("off")
+plt.show()
+\end{lstlisting}
+\texttt{torch.cat([A,B],dim=1)} concatena en el eje de canales: $(1,16,64,64)+(1,32,64,64)\to(1,48,64,64)$, donde el signo + indica aquí concatenación, no suma numérica. Los demás ejes deben coincidir.
+\paragraph{Código del cuaderno (celda 35).}
+\begin{lstlisting}
+A = torch.zeros(1, 16, 64, 64)
+B = torch.zeros(1, 32, 64, 64)
+C = torch.cat([A, B], dim=1)
+print(C.shape)
+\end{lstlisting}
+\begin{center}
+\begin{tikzpicture}
+\node[bloque] (a) at (0,1){16 canales\\$64^2$};\node[bloque,fill=verde!12] (b) at (0,-1){32 canales\\$64^2$};\node[bloque] (c) at (4,0){cat dim=1};\node[bloque] (d) at (8,0){48 canales\\$64^2$};\draw[flecha](a)--(c);\draw[flecha](b)--(c);\draw[flecha](c)--(d);
+\end{tikzpicture}
+\figcap{Figura 8. Concatenación de mapas, no suma residual.}
+\end{center}
+\texttt{imprimir\_forma(nombre)} devuelve una función interna (closure) que conserva el nombre. Un forward hook recibe módulo, entrada y salida al terminar el bloque. \texttt{register\_forward\_hook} devuelve un manejador; \texttt{finally} garantiza retirarlo aunque haya una excepción. Se esperan cinco salidas del decoder: $(1,64,8,8)$, $(1,32,16,16)$, $(1,16,32,32)$, $(1,8,64,64)$ y $(1,8,128,128)$. La cabeza devuelve $(1,1,128,128)$.
+\paragraph{Código del cuaderno (celda 37).}
+\begin{lstlisting}
+def imprimir_forma(nombre):
+    def hook(modulo, entrada, salida):
+        print(nombre, tuple(salida.shape))
+    return hook
+
+hooks = []
+for j, bloque in enumerate(modelo.decoder.blocks):
+    hooks.append(bloque.register_forward_hook(imprimir_forma(f"Decoder {j}")))
+try:
+    with torch.no_grad():
+        logits = modelo(ejemplo)
+finally:
+    for h in hooks: h.remove()
+print("Logits:", logits.shape)
+\end{lstlisting}
+\subsection{Predicción inicial}
+\texttt{probabilidades} usa un decorador de inferencia, divide el tensor por lotes, ejecuta el modelo y aplica sigmoide. Los resultados se juntan por el eje 0. \texttt{mostrar\_prediccion} utiliza el mismo corte positivo de validación en las tres etapas. La U-Net inicial tiene cero épocas de entrenamiento en TC: encoder preentrenado si se activó ImageNet, decoder y cabeza recién inicializados. Su salida puede ser vacía, extensa o irregular; no hay un resultado garantizado.
+\paragraph{Código del cuaderno (celda 39).}
+\begin{lstlisting}
+@torch.inference_mode()
+def probabilidades(imagenes):
+    modelo.eval()
+    resultados = []
+    for lote in imagenes.split(LOTE):
+        logits = modelo(lote.to(DISPOSITIVO))
+        p = torch.sigmoid(logits)
+        resultados.append(p.cpu())
+    return torch.cat(resultados, dim=0)
+
+j_val = int(torch.where(y_val.flatten(1).any(1))[0][0])
+p_inicial = probabilidades(x_val)
+registrar("U-Net inicial", p_inicial >= 0.5)
+
+def mostrar_prediccion(p, titulo):
+    fig, ax = plt.subplots(1, 4, figsize=(12, 3))
+    datos = [ventana(hu[idx_val[j_val]]), y_val[j_val,0], p[j_val,0], p[j_val,0]>=0.5]
+    for eje, matriz, nombre in zip(ax, datos, ["TC", "Referencia", "Probabilidad", "Máscara"]):
+        eje.imshow(matriz, cmap="gray", vmin=0, vmax=1); eje.set_title(nombre); eje.axis("off")
+    fig.suptitle(titulo); plt.show()
+
+mostrar_prediccion(p_inicial, "Antes de entrenar")
+\end{lstlisting}
+\begin{center}
+\begin{tikzpicture}
+\node[bloque,text width=10cm] (n0) at (0,0.0) {Logits $z\in\mathbb R^{1\times128\times128}$};
+\node[bloque,text width=10cm] (n1) at (0,-1.12) {Probabilidades $p=1/(1+e^{-z})$};
+\draw[flecha] (n0)--(n1);
+\node[bloque,text width=10cm] (n2) at (0,-2.24) {Máscara $\widehat y=\mathbf 1_{p\geq0.5}$};
+\draw[flecha] (n1)--(n2);
+
+\end{tikzpicture}
+\figcap{Figura 9. De logits a máscara.}
+\end{center}
+\section{C. Funciones de pérdida (sección 5)}
+BCE penaliza cada píxel, con promedio sobre todo el lote. La variante con logits combina sigmoide y logaritmos de forma estable. No se debe aplicar sigmoide antes de llamar a esta función. Soft Dice mide el solapamiento con probabilidades, evitando el umbral no diferenciable durante entrenamiento.
+\[L_{BCE}=-\frac1M\sum_i[y_i\log p_i+(1-y_i)\log(1-p_i)].\]
+\[D_s=\frac{2\sum_i p_i y_i+\epsilon}{\sum_i p_i+\sum_i y_i+\epsilon},\quad L=0.5L_{BCE}+0.5(1-\overline D_s).\]
+\texttt{sum((1,2,3))} reduce canal, alto y ancho y conserva el lote; \texttt{mean()} reduce finalmente a un escalar. El epsilon $10^{-6}$ estabiliza el cociente. Dice ayuda frente al desbalance entre bazo y fondo. BCE y Dice pueden tener escalas y gradientes diferentes.
+\paragraph{Código del cuaderno (celda 42).}
+\begin{lstlisting}
+with torch.no_grad():
+    z = modelo(x_ent[:LOTE].to(DISPOSITIVO))
+real = y_ent[:LOTE].to(DISPOSITIVO)
+bce = F.binary_cross_entropy_with_logits(z, real)
+print("BCE:", bce.item())
+\end{lstlisting}
+\paragraph{Código del cuaderno (celda 43).}
+\begin{lstlisting}
+p = z.sigmoid()
+interseccion = (p * real).sum((1, 2, 3))
+denominador = p.sum((1, 2, 3)) + real.sum((1, 2, 3))
+dice = (2 * interseccion + 1e-6) / (denominador + 1e-6)
+print("Soft Dice por imagen:", dice)
+perdida_dice = 1 - dice.mean()
+print("Pérdida combinada:", (0.5*bce + 0.5*perdida_dice).item())
+\end{lstlisting}
+\paragraph{Código del cuaderno (celda 45).}
+\begin{lstlisting}
+def perdida_segmentacion(logits, real):
+    bce = F.binary_cross_entropy_with_logits(logits, real)
+    p = logits.sigmoid()
+    interseccion = (p * real).sum((1, 2, 3))
+    denominador = p.sum((1, 2, 3)) + real.sum((1, 2, 3))
+    dice = (2 * interseccion + 1e-6) / (denominador + 1e-6)
+    return 0.5*bce + 0.5*(1-dice.mean())
+\end{lstlisting}
+\begin{center}
+\begin{tikzpicture}
+\node[bloque,text width=10cm] (n0) at (0,0.0) {$p,y$: $(8,1,128,128)$};
+\node[bloque,text width=10cm] (n1) at (0,-1.12) {Producto píxel a píxel y sumas espaciales: $(8,)$};
+\draw[flecha] (n0)--(n1);
+\node[bloque,text width=10cm] (n2) at (0,-2.24) {Soft Dice por imagen: $(8,)$};
+\draw[flecha] (n1)--(n2);
+\node[bloque,text width=10cm] (n3) at (0,-3.3600000000000003) {Media del lote y combinación con BCE: escalar};
+\draw[flecha] (n2)--(n3);
+
+\end{tikzpicture}
+\figcap{Figura 10. Reducción de ejes en la pérdida.}
+\end{center}
+\section{C. Entrenamiento del decoder (sección 6)}
+\texttt{copiar\_estado} clona pesos y buffers para guardar un estado independiente; \texttt{contar\_parametros} usa \texttt{numel()} y \texttt{requires\_grad} para contar elementos entrenables. Congelar el encoder impide actualizar sus parámetros; mantenerlo en eval conserva estadísticas de BatchNorm. El paso demostrativo restaura el estado inicial y elimina el optimizador temporal: no añade una actualización al experimento de cinco épocas.
+\paragraph{Código del cuaderno (celda 47).}
+\begin{lstlisting}
+import time
+
+def copiar_estado():
+    return {k: v.detach().cpu().clone() for k, v in modelo.state_dict().items()}
+
+def contar_parametros():
+    total = sum(p.numel() for p in modelo.parameters())
+    entrenables = sum(p.numel() for p in modelo.parameters() if p.requires_grad)
+    print(f"Entrenables: {entrenables:,} / {total:,}")
+
+estado_inicial = copiar_estado()
+modelo.encoder.requires_grad_(False)
+contar_parametros()
+optimizador_demo = torch.optim.Adam([p for p in modelo.parameters() if p.requires_grad], lr=1e-3)
+modelo.train()
+modelo.encoder.eval()
+x = x_ent[:LOTE].to(DISPOSITIVO)
+y = y_ent[:LOTE].to(DISPOSITIVO)
+optimizador_demo.zero_grad()  # limpiar gradientes
+logits = modelo(x)            # forward
+perdida = perdida_segmentacion(logits, y)
+perdida.backward()            # derivadas
+optimizador_demo.step()       # actualización
+print("Pérdida del lote:", perdida.item())
+modelo.load_state_dict(estado_inicial)
+modelo.zero_grad(set_to_none=True)
+del optimizador_demo, estado_inicial
+\end{lstlisting}
+\begin{center}
+\begin{tikzpicture}
+\node[bloque,text width=10cm] (n0) at (0,0.0) {Lote $(x,y)$};
+\node[bloque,text width=10cm] (n1) at (0,-1.12) {Forward: logits del modelo};
+\draw[flecha] (n0)--(n1);
+\node[bloque,text width=10cm] (n2) at (0,-2.24) {Pérdida BCE + soft Dice};
+\draw[flecha] (n1)--(n2);
+\node[bloque,text width=10cm] (n3) at (0,-3.3600000000000003) {backward(): derivadas};
+\draw[flecha] (n2)--(n3);
+\node[bloque,text width=10cm] (n4) at (0,-4.48) {Adam step(): actualización};
+\draw[flecha] (n3)--(n4);
+
+\end{tikzpicture}
+\figcap{Figura 11. Un paso de entrenamiento; zero\_grad limpia gradientes antes del cálculo.}
+\end{center}
+\texttt{TensorDataset} empareja entradas y máscaras; \texttt{DataLoader} crea lotes y baraja entrenamiento. \texttt{evaluar\_perdida} desactiva gradientes, pondera cada pérdida por el tamaño del lote y divide por el total. \texttt{entrenar\_etapa} recorre épocas, actualiza parámetros, registra train/val y conserva el estado de menor pérdida de validación. El estado global permite comparar ambas etapas. \texttt{item()} extrae un número Python; \texttt{time.perf\_counter()} mide duración. En etapa 1 Adam recibe solo parámetros del decoder y cabeza, con LR $10^{-3}$.
+\paragraph{Código del cuaderno (celda 49).}
+\begin{lstlisting}
+historial = []
+mejor_perdida = float("inf")
+mejor_estado = None
+mejor_etapa = None
+mejor_epoca = None
+
+def evaluar_perdida():
+    modelo.eval()
+    total = 0.
+    with torch.no_grad():
+        for x, y in zip(x_val.split(LOTE), y_val.split(LOTE)):
+            x, y = x.to(DISPOSITIVO), y.to(DISPOSITIVO)
+            total += perdida_segmentacion(modelo(x), y).item() * len(x)
+    return total / len(x_val)
+
+def entrenar_etapa(nombre, epocas, optimizador):
+    global mejor_perdida, mejor_estado, mejor_etapa, mejor_epoca
+    lotes = DataLoader(TensorDataset(x_ent, y_ent), batch_size=LOTE, shuffle=True,
+                       generator=torch.Generator().manual_seed(SEMILLA))
+    inicio = time.perf_counter()
+    for epoca in range(epocas):
+        modelo.train()
+        modelo.encoder.eval()
+        total = 0.
+        for x, y in lotes:
+            x, y = x.to(DISPOSITIVO), y.to(DISPOSITIVO)
+            optimizador.zero_grad()
+            logits = modelo(x)
+            perdida = perdida_segmentacion(logits, y)
+            perdida.backward()
+            optimizador.step()
+            total += perdida.item() * len(x)
+        train = total / len(x_ent)
+        val = evaluar_perdida()
+        historial.append((nombre, train, val))
+        if val < mejor_perdida:
+            mejor_perdida = val
+            mejor_estado = copiar_estado()
+            mejor_etapa, mejor_epoca = nombre, len(historial)
+        print(f"{nombre} · época {epoca+1}: train={train:.4f}, val={val:.4f}")
+    print("Segundos:", round(time.perf_counter()-inicio, 1))
+\end{lstlisting}
+\paragraph{Código del cuaderno (celda 51).}
+\begin{lstlisting}
+modelo.encoder.requires_grad_(False)
+param_decoder = list(modelo.decoder.parameters()) + list(modelo.segmentation_head.parameters())
+optimizador = torch.optim.Adam(param_decoder, lr=1e-3)
+contar_parametros()
+entrenar_etapa("Decoder", EPOCAS_CABEZA, optimizador)
+p_decoder = probabilidades(x_val)
+registrar("U-Net decoder", p_decoder >= 0.5)
+mostrar_prediccion(p_decoder, "Después del decoder (última época)")
+\end{lstlisting}
+\section{C. Fine-Tuning (sección 7)}
+Cargar pesos preentrenados no equivale a ajuste fino. La primera etapa reutiliza el encoder como extractor fijo; el ajuste fino modifica parte de sus pesos con una tasa pequeña. En la segunda etapa se continúa desde la última época del decoder; se descongela solo layer4 y se reconstruye Adam con dos grupos. Los primeros bloques siguen congelados. El encoder permanece en eval, aunque layer4 recibe gradientes. No confundir modo evaluación con desactivación de gradientes. En modo simulado sin pesos ImageNet, esta etapa es ajuste parcial de un encoder aleatorio, no transferencia.
+\paragraph{Código del cuaderno (celda 53).}
+\begin{lstlisting}
+modelo.encoder.requires_grad_(False)
+modelo.encoder.layer4.requires_grad_(True)
+contar_parametros()
+optimizador = torch.optim.Adam([
+    {"params": param_decoder, "lr": 1e-4},
+    {"params": modelo.encoder.layer4.parameters(), "lr": 1e-5}
+])
+entrenar_etapa("Ajuste fino", EPOCAS_AJUSTE, optimizador)
+p_ajuste = probabilidades(x_val)
+registrar("U-Net ajuste fino", p_ajuste >= 0.5)
+mostrar_prediccion(p_ajuste, "Después del ajuste fino (última época)")
+\end{lstlisting}
+\begin{center}
+\begin{tikzpicture}
+\foreach \i/\t in {0/Conv,1/L1,2/L2,3/L3,4/L4,5/Decoder,6/Head}{\foreach \j in {0,1}{\def\col{gray!20}\ifnum\i>4\def\col{verde!30}\fi\ifnum\j=1\ifnum\i=4\def\col{verde!30}\fi\fi\node[bloque,fill=\col,minimum width=1.65cm] at (\i*1.8,-\j*1.1){\t};}}\node[anchor=east] at (-1,0){Etapa 1};\node[anchor=east] at (-1,-1.1){Etapa 2};
+\end{tikzpicture}
+\figcap{Figura 12. Gris: congelado; verde: entrenable. Tres épocas y dos épocas respectivamente.}
+\end{center}
+Las curvas muestran pérdidas de entrenamiento y validación; la línea vertical separa las etapas. Los resultados de comparación corresponden a la última época de cada etapa, a umbral fijo 0.5, no al mejor checkpoint necesariamente. No se presupone mejora.
+\paragraph{Código del cuaderno (celda 55).}
+\begin{lstlisting}
+epocas = np.arange(1, len(historial)+1)
+plt.plot(epocas, [r[1] for r in historial], "o-", label="Entrenamiento")
+plt.plot(epocas, [r[2] for r in historial], "o-", label="Validación")
+plt.axvline(EPOCAS_CABEZA+0.5, linestyle="--", color="gray")
+plt.xlabel("Época acumulada"); plt.ylabel("BCE + soft Dice"); plt.legend(); plt.show()
+print(f"{'Método':28s} {'Dice':>8s} {'IoU':>8s}")
+for nombre, (d, u) in comparacion.items():
+    print(f"{nombre:28s} {d:8.3f} {u:8.3f}")
+
+# Comparar visualmente las tres etapas sobre el mismo corte de validación.
+fig, ax = plt.subplots(1, 5, figsize=(15, 3.5))
+real_val = y_val[j_val, 0].bool()
+ax[0].imshow(ventana(hu[idx_val[j_val]]), cmap="gray", vmin=0, vmax=1)
+ax[0].set_title("TC")
+ax[1].imshow(real_val, cmap="gray", vmin=0, vmax=1)
+ax[1].set_title("Referencia")
+for eje, p_etapa, nombre in zip(ax[2:], (p_inicial, p_decoder, p_ajuste),
+                               ("Inicial", "Decoder", "Ajuste fino")):
+    pred_etapa = p_etapa[j_val, 0] >= 0.5
+    d = 2 * (pred_etapa & real_val).sum().item() / (pred_etapa.sum().item() + real_val.sum().item())
+    eje.imshow(pred_etapa, cmap="gray", vmin=0, vmax=1)
+    eje.set_title(f"{nombre}\nDice={d:.3f}")
+for eje in ax:
+    eje.axis("off")
+fig.suptitle("Mismo corte de validación · umbral 0.5")
+fig.tight_layout()
+plt.show()
+\end{lstlisting}
+\section{D. Selección y evaluación (secciones 8 y 9)}
+Se recupera el estado de menor pérdida de validación con \texttt{load\_state\_dict}. Luego se elige $t^*=\arg\max_{t\in\{0.25,0.4,0.5,0.6,0.75\}}\overline D_{val}(t)$. \texttt{max(resultados,key=resultados.get)} devuelve la clave con mayor valor (en empate, la primera insertada). El umbral no se optimiza en prueba. Se calcula \texttt{p\_val} una sola vez con el mejor checkpoint; cada umbral genera una máscara binaria distinta sobre las mismas probabilidades. No se reentrena ni se vuelve a ejecutar la red para cada umbral. El Dice se calcula comparando cada máscara con \texttt{y\_val} y promediando por paciente. La elección del checkpoint usa pérdida de validación; la elección del umbral usa Dice de validación.
+\paragraph{Código del cuaderno (celda 58).}
+\begin{lstlisting}
+assert mejor_estado is not None
+modelo.load_state_dict(mejor_estado)
+print("Mejor checkpoint:", mejor_etapa, "época", mejor_epoca, "pérdida", mejor_perdida)
+p_val = probabilidades(x_val)
+umbrales = (0.25, 0.4, 0.5, 0.6, 0.75)
+resultados = {}
+for u in umbrales:
+    tabla = metricas_por_caso(p_val >= u, y_val, casos[idx_val])
+    resultados[u] = np.mean([fila[1] for fila in tabla])
+    print(f"Umbral {u:.2f}: Dice {resultados[u]:.3f}")
+umbral_elegido = max(resultados, key=resultados.get)
+print("Umbral elegido:", umbral_elegido)
+plt.plot(list(resultados), list(resultados.values()), "o-")
+plt.xlabel("Umbral"); plt.ylabel("Dice validación"); plt.show()
+\end{lstlisting}
+\begin{center}
+\begin{tikzpicture}
+\draw[->](0,0)--(10,0) node[right]{$z$};\draw[->](0,0)--(0,3) node[above]{$p$};\draw[azul,very thick,domain=-5:5,samples=80] plot ({\x+5},{2.5/(1+exp(-\x))});\draw[dashed,orange](0,1.25)--(10,1.25);\node[left] at (0,1.25){0.5};\node[below] at (5,0){0};\node[left] at (0,2.5){1};
+\end{tikzpicture}
+\figcap{Figura 13. Sigmoide y umbral de referencia 0.5.}
+\end{center}
+\texttt{torch.save} almacena un diccionario con estado y configuración; no es un modelo autónomo ejecutable. Para recuperarlo hay que reconstruir arquitectura compatible y usar el mismo preprocesamiento y umbral. Las versiones se consultan mediante importlib.metadata. El archivo se genera al ejecutar la celda.
+\paragraph{Código del cuaderno (celda 60).}
+\begin{lstlisting}
+from importlib.metadata import version
+versiones = {nombre: version(nombre) for nombre in ("torch", "segmentation-models-pytorch", "numpy", "matplotlib")}
+print(versiones)
+torch.save({"state_dict": mejor_estado, "encoder": "resnet18", "decoder_channels": (64,32,16,8,8),
+            "in_channels": 3, "classes": 1, "lado": LADO, "ventana": (-150,250),
+            "media": media.flatten().tolist(), "desviacion": desviacion.flatten().tolist(),
+            "umbral": float(umbral_elegido), "semilla": SEMILLA, "modo": MODO,
+            "casos_ent": CASOS_ENT, "casos_val": CASOS_VAL, "casos_prueba": CASOS_PRUEBA,
+            "preentrenado": PREENTRENADO, "versiones": versiones,
+            "perfil": PERFIL, "lote": LOTE, "epocas_cabeza": EPOCAS_CABEZA, "epocas_ajuste": EPOCAS_AJUSTE},
+           f"unet_bazo_{PERFIL}.pt")
+\end{lstlisting}
+En prueba se calculan métricas con pacientes reservados, tanto para el modelo seleccionado como para referencias. No se cambia el umbral según prueba. Dice por paciente agrega solo cortes seleccionados y no mide el volumen completo. Con dos pacientes, las conclusiones son didácticas y no clínicas.
+\paragraph{Código del cuaderno (celda 62).}
+\begin{lstlisting}
+y_prueba = objetivos(idx_prueba)
+pred_prueba = probabilidades(entradas(idx_prueba)) >= umbral_elegido
+informar("U-Net seleccionada", pred_prueba, y_prueba, casos[idx_prueba])
+informar("Máscara fija", mascara_fija.expand_as(y_prueba), y_prueba, casos[idx_prueba])
+informar("Máscara vacía", torch.zeros_like(y_prueba, dtype=torch.bool), y_prueba, casos[idx_prueba])
+informar("Umbral de intensidad", torch.from_numpy(ventana(hu[idx_prueba]) >= 0.5).unsqueeze(1), y_prueba, casos[idx_prueba])
+\end{lstlisting}
+\subsection{Selección de cortes positivos y localización de errores}
+\texttt{mostrar\_corte(j)} convierte el índice local de prueba a índice global; construye una capa RGBA (rojo, verde, azul, alfa) transparente excepto en FP y FN. \texttt{flatten(1)} mantiene el lote y aplana a 16384 píxeles; \texttt{sum(1)} cuenta errores por corte; \texttt{argmax()} identifica el corte de mayor error absoluto, no necesariamente menor Dice. Se ordenan los cortes positivos por Dice mediante \texttt{argsort}; se muestran el mejor, el mediano y el peor. También se muestra el corte vacío con más falsos positivos si existe. Un mejor caso relativo no garantiza una segmentación satisfactoria.
+\paragraph{Código del cuaderno (celda 64).}
+\begin{lstlisting}
+# Dice por corte: suma sobre C, H y W; se conserva N.
+pred = pred_prueba.bool()
+real = y_prueba.bool()
+interseccion = (pred & real).sum((1, 2, 3))
+denominador = pred.sum((1, 2, 3)) + real.sum((1, 2, 3))
+dice_cortes = (2 * interseccion + 1e-6) / (denominador + 1e-6)
+positivos = torch.where(real.flatten(1).any(1))[0]
+assert len(positivos) > 0, "No hay cortes positivos en prueba"
+orden = positivos[dice_cortes[positivos].argsort()]
+peor = orden[0].item()
+mediano = orden[len(orden) // 2].item()
+mejor = orden[-1].item()
+
+def mostrar_corte(j, titulo="Corte de prueba"):
+    i = idx_prueba[j]
+    imagen = ventana(hu[i])
+    real = y_prueba[j, 0].numpy().astype(bool)
+    pred = pred_prueba[j, 0].numpy()
+    falso_positivo = pred & ~real
+    falso_negativo = real & ~pred
+    color = np.zeros((*real.shape, 4), dtype=np.float32)
+    color[falso_positivo] = (1, 0.38, 0.1, 0.7)
+    color[falso_negativo] = (0.1, 0.65, 1, 0.7)
+
+    fig, ejes = plt.subplots(1, 4, figsize=(11, 3.4))
+    for eje, datos, titulo in zip(ejes, (imagen, real, pred, imagen),
+                                  ("Corte axial", "Referencia", "Predicción", "Errores")):
+        eje.imshow(datos, cmap="gray", vmin=0, vmax=1)
+        eje.set_title(titulo)
+        eje.axis("off")
+    ejes[-1].imshow(color)
+    fig.suptitle(f"{titulo} · Dice={dice_cortes[j]:.3f} · {MODO} · caso {casos[i]} · corte {indices_z[i]} · FP naranja, FN azul")
+    fig.tight_layout()
+    plt.show()
+
+
+
+for j, titulo in [(mejor, "Mejor Dice positivo"), (mediano, "Dice mediano positivo"), (peor, "Peor Dice positivo")]:
+    mostrar_corte(j, titulo)
+print(f"Dice máximo positivo: {dice_cortes[mejor]:.3f}")
+# También examinamos el corte sin bazo con más falsos positivos.
+errores = (pred != real).flatten(1).sum(1)
+vacios = torch.where(~real.flatten(1).any(1))[0]
+if len(vacios):
+    mostrar_corte(vacios[errores[vacios].argmax()].item(), "Corte vacío con más FP")
+\end{lstlisting}
+\begin{center}
+\begin{tikzpicture}
+\foreach \i in {0,1,2}{\fill[black!85] (\i*4,0) rectangle ++(3,2.6);}\fill[white] (1.7,1.3) ellipse (.6 and .9);\fill[white] (5.95,1.45) ellipse (.6 and .9);\fill[gray!60] (9.5,1.3) ellipse (1.35 and 1.05);\begin{scope}\clip (9.7,1.3) ellipse (.6 and .9);\fill[blue!65] (8,0) rectangle (11,2.6);\fill[gray!60] (9.95,1.45) ellipse (.6 and .9);\end{scope}\begin{scope}\clip (9.95,1.45) ellipse (.6 and .9);\fill[orange] (8,0) rectangle (11,2.6);\fill[gray!60] (9.7,1.3) ellipse (.6 and .9);\end{scope}\node at (1.5,-.35){Referencia};\node at (5.5,-.35){Predicción};\node at (9.5,-.35){FP naranja, FN azul};
+\end{tikzpicture}
+\figcap{Figura 14. Errores de contorno esquemáticos.}
+\end{center}
+
+\subsection{Contornos y comparación de las etapas}
+La figura conjunta de validación (celda 55) mantiene fijo el corte y el umbral 0.5; permite observar cambios sin seleccionar retrospectivamente un caso favorable. El Dice indicado es por corte, no por paciente. En prueba, la selección de cortes es descriptiva y no se usa para ajustar el modelo.
+\begin{center}
+\begin{tikzpicture}[scale=.85]
+\foreach \i/\lab in {0/Referencia,1/Inicial,2/Decoder,3/Ajuste fino}{
+\fill[black!85] (\i*3.5,0) rectangle ++(3,2.8);
+\ifnum\i=1 \foreach \x/\y in {.4/.4,1.8/1.9,2.4/.7,.8/2.1}{\fill[white] (\i*3.5+\x,\y) rectangle ++(.2,.25);}\else
+\fill[white] (\i*3.5+1.9,1.4) ellipse ({.5+\i*.02} and .85);\fi
+\node at (\i*3.5+1.5,-.35){\lab};}
+\end{tikzpicture}
+\figcap{Figura 15. Comparación esquemática de etapas; no representa predicciones reales.}
+\end{center}
+\paragraph{Código del cuaderno (celda 66).}
+\begin{lstlisting}
+from matplotlib.lines import Line2D
+
+for j, titulo in [(mejor, "Mejor"), (mediano, "Mediano"), (peor, "Peor")]:
+    fig, ax = plt.subplots(figsize=(5, 5))
+    ax.imshow(ventana(hu[idx_prueba[j]]), cmap="gray", vmin=0, vmax=1)
+    g = y_prueba[j, 0].numpy()
+    p = pred_prueba[j, 0].numpy()
+    # Una máscara constante no tiene contorno interior a nivel 0.5.
+    if g.min() < 0.5 < g.max():
+        ax.contour(g, levels=[0.5], colors="lime", linewidths=2)
+    if p.min() < 0.5 < p.max():
+        ax.contour(p, levels=[0.5], colors="red", linestyles="dashed", linewidths=2)
+    ax.legend(handles=[Line2D([0], [0], color="lime", label="Referencia"),
+                       Line2D([0], [0], color="red", linestyle="--", label="Predicción")], loc="upper left")
+    ax.set_title(f"{titulo} · Dice={dice_cortes[j]:.3f} · pred={int(p.sum())} píxeles")
+    ax.axis("off")
+    plt.show()
+\end{lstlisting}
+\texttt{contour} dibuja el nivel 0.5 de una máscara binaria. Se comprueba que la máscara no sea constante para evitar contornos inexistentes. El título muestra Dice y número de píxeles predichos.
+\begin{center}
+\begin{tikzpicture}
+\foreach \i/\dx in {0/.03,1/-.28,2/-.65}{
+\fill[black!85] (\i*4,0) rectangle ++(3.5,3);
+\fill[gray!65] (\i*4+1.75,1.5) ellipse (1.5 and 1.3);
+\draw[green!70!black,line width=1.6pt] (\i*4+2.3,1.5) ellipse (.5 and .85);
+\draw[red,dashed,line width=1.5pt] (\i*4+2.3+\dx,1.5) ellipse (.5 and .82);
+}
+\node at (1.75,-.35){Mejor};\node at (5.75,-.35){Mediano};\node at (9.75,-.35){Peor};
+\end{tikzpicture}
+\figcap{Figura 16. Contornos ilustrativos: referencia verde y predicción roja discontinua.}
+\end{center}
+\subsection{Perfil extendido y checkpoint opcional}
+El perfil taller conserva 3 épocas de decoder y 2 de ajuste fino. El extendido usa 20 y 10, respectivamente, con idénticas particiones. Con hasta 80 cortes y lotes de 8, esto supone hasta 50 frente a 300 actualizaciones (sin contar el paso demostrativo que se restaura). Más épocas no garantizan mejor generalización. El perfil extendido es opcional. Puedes ejecutarlo primero para generar el archivo y después ejecutar el perfil taller en la misma sesión, o subir el archivo guardado a una sesión nueva. La comparación solo se activa con perfil taller y un checkpoint extendido compatible. Ambos perfiles seleccionan pesos y umbral usando validación, nunca prueba.
+\paragraph{Código del cuaderno (celda 68).}
+\begin{lstlisting}
+RUTA_EXTENDIDO = Path("unet_bazo_extendido.pt")
+if PERFIL == "taller" and RUTA_EXTENDIDO.exists():
+    ck = torch.load(RUTA_EXTENDIDO, map_location="cpu", weights_only=True)
+    esperado = {"encoder": "resnet18", "decoder_channels": (64,32,16,8,8),
+                "in_channels": 3, "classes": 1, "lado": LADO, "ventana": (-150,250),
+                "media": media.flatten().tolist(), "desviacion": desviacion.flatten().tolist(),
+                "modo": MODO, "casos_ent": CASOS_ENT, "casos_val": CASOS_VAL,
+                "casos_prueba": CASOS_PRUEBA, "perfil": "extendido"}
+    for clave, valor in esperado.items():
+        assert ck.get(clave) == valor, f"Checkpoint incompatible: {clave}"
+    assert 0 <= ck["umbral"] <= 1
+    # Guardamos el estado principal y lo restauramos incluso si ocurre un error.
+    estado_taller = copiar_estado()
+    try:
+        modelo.load_state_dict(ck["state_dict"])
+        pred_ext = probabilidades(entradas(idx_prueba)) >= ck["umbral"]
+        informar("Extendido (comparación descriptiva)", pred_ext, y_prueba, casos[idx_prueba])
+        fig, ax = plt.subplots(1, 4, figsize=(12, 3))
+        for eje, matriz, titulo in zip(ax, (ventana(hu[idx_prueba[mejor]]), y_prueba[mejor,0],
+                                          pred_prueba[mejor,0], pred_ext[mejor,0]),
+                                       ("TC", "Referencia", "Taller", "Extendido")):
+            eje.imshow(matriz, cmap="gray", vmin=0, vmax=1)
+            eje.set_title(titulo); eje.axis("off")
+        plt.show()
+    finally:
+        modelo.load_state_dict(estado_taller)
+        modelo.eval()
+else:
+    print("Comparación opcional omitida: requiere checkpoint extendido compatible y perfil taller.")
+\end{lstlisting}
+La carga usa \texttt{weights\_only=True} y comprueba arquitectura, normalización y particiones. Se exige un archivo de confianza: los metadatos no prueban por sí mismos la ausencia de fuga de información. El bloque \texttt{try/finally} restaura los pesos principales aunque ocurra un error. La comparación con el extendido es descriptiva y no cambia el modelo seleccionado. No se incluye un checkpoint entrenado.
+\section{Actividades obligatorias y entrega (sección 10)}
+El código se entrega completo: ejecutar y observar no significa programar desde cero. Las actividades A--D son obligatorias; E y la experimentación adicional son opcionales. Realiza las actividades A--D y conserva las evidencias indicadas. No es necesario realizar las actividades opcionales.
+\subsection{A. Datos}
+\begin{enumerate}
+\item ¿Cuáles son las dimensiones de una imagen y su máscara?
+\item ¿Qué representan 0 y 1 en la máscara?
+\item ¿Por qué se replica tres veces el canal de intensidad?
+\item ¿Por qué separamos los datos por paciente?
+\end{enumerate}
+Evidencia: figura de TC y máscara y dimensiones impresas.
+\subsection{B. Arquitectura}
+\begin{enumerate}
+\item ¿Cómo cambia la resolución espacial en el encoder?
+\item ¿Qué función cumple el decoder?
+\item ¿Para qué sirven las skip connections?
+\item ¿Cuáles son las dimensiones de la salida de U-Net?
+\end{enumerate}
+Evidencia: completar la tabla con las formas impresas, incluyendo el lote.
+\begin{center}\begin{tabular}{ll}\toprule Etapa & Dimensiones\\\midrule Entrada & \dotfill\\ Primer nivel después de la entrada & \dotfill\\ Último nivel del encoder & \dotfill\\ Último bloque del decoder & \dotfill\\ Salida U-Net & \dotfill\\\bottomrule\end{tabular}\end{center}
+\subsection{C. Entrenamiento}
+\begin{enumerate}
+\item ¿Qué parámetros se entrenan en la primera etapa?
+\item ¿Qué parámetros adicionales se entrenan en el ajuste fino?
+\item ¿Mejoró la segmentación? Justifica con la figura conjunta y Dice de validación a umbral 0.5.
+\end{enumerate}
+Evidencia: figura conjunta y tabla completada. Las curvas son apoyo.
+\begin{center}\begin{tabular}{lc}\toprule Etapa & Dice medio por paciente (validación)\\\midrule Inicial & --\\ Decoder entrenado & --\\ Ajuste fino & --\\\bottomrule\end{tabular}\end{center}
+\subsection{D. Evaluación}
+\begin{enumerate}
+\item ¿Qué umbral se seleccionó en validación?
+\item ¿Qué Dice e IoU se obtuvieron en prueba? Usa la tabla por paciente y su media.
+\item Compara el mejor y peor corte positivo. ¿Dónde aparecen FP y FN?
+\item ¿Consideras satisfactoria la segmentación? Justifica con las métricas y las imágenes.
+\end{enumerate}
+Evidencia: tabla de prueba y figuras de dos cortes. El caso mediano es de observación.
+\subsection{E. Modelos preentrenados (opcional)}
+¿Qué ventaja tiene utilizar una red preentrenada? ¿Cuál es la diferencia entre U-Net y nnU-Net? nnU-Net planifica preprocesamiento, resolución, tamaño de patches y configuración según los datos; no se ejecuta en el taller. Como ampliación fuera de clase, consultar una ficha externa y revisar modalidad, clases, datos, licencia, preprocesamiento y biblioteca. No asumir que los pesos de fotografías segmentan directamente órganos.
+\subsection{Experimentos opcionales}
+Cambiar ventana HU, épocas o lote; explorar umbrales en validación; comparar BCE con BCE + Dice; entrenar sin ImageNet; modificar capas descongeladas. Usar una copia, cambiar una variable a la vez y conservar las particiones. No seleccionar hiperparámetros con prueba.
+\subsection{Cronograma y entrega}
+\begin{center}\begin{tabular}{lll}\toprule Minutos & Actividad & Evidencia\\\midrule 0--5 & Configuración & Entorno listo\\5--20 & A: datos & TC, máscara y dimensiones\\20--35 & B: arquitectura & Tabla de dimensiones\\35--60 & C: entrenamiento & Dice de las tres etapas\\60--80 & D: evaluación & Métricas y dos cortes\\80--90 & Conclusiones y entrega & Respuestas A--D\\\bottomrule\end{tabular}\end{center}
+Entrega el notebook con respuestas A--D, sus evidencias y las salidas de las celdas ejecutadas. Si falla el entrenamiento, registra el problema y analiza las salidas disponibles, indicando las limitaciones. No se exige un Dice mínimo. Los tiempos son orientativos y dependen del equipo y de la conexión.
+\section{Observaciones de una ejecución y posibles mejoras}
+\textbf{Ejemplo de resultados comunicados durante la preparación del taller.} Corresponden a validación, no a prueba. Son resultados de una ejecución concreta, no valores que debas reproducir exactamente.
+\begin{center}\begin{tabular}{lrrr}\toprule Método & Dice & IoU & Exactitud\\\midrule Máscara vacía & 0.000 & 0.000 & 0.989\\ Umbral HU & 0.136 & 0.073 & 0.870\\ Máscara fija & 0.273 & 0.176 & 0.977\\\bottomrule\end{tabular}\end{center}
+La máscara vacía acierta aproximadamente el 98.9\% de píxeles porque el fondo domina; no detecta el bazo. La máscara fija obtiene Dice 0.485 en el paciente 8 y 0.061 en el 28, lo que muestra la variabilidad entre pacientes. Tanto el umbral HU como la máscara fija producen algún falso positivo en todos los cortes vacíos de esta ejecución.
+
+En el perfil extendido, el checkpoint de menor pérdida de validación fue el decoder en la época 20 (pérdida 0.19849). El ajuste fino no lo superó según ese criterio. Los Dice de validación para umbrales 0.25, 0.40, 0.50, 0.60 y 0.75 fueron 0.915, 0.922, 0.925, 0.924 y 0.919, respectivamente. Se eligió 0.50. El resultado supera los métodos de referencia en validación, pero no demuestra por sí solo generalización: hace falta la evaluación reservada de prueba. No se dispone aquí de métricas de prueba de esta ejecución.
+\paragraph{Ampliaciones opcionales.} Si deseas mejorar la segmentación, prueba más épocas, más pacientes, aumentos de datos sincronizados entre imagen y máscara, distinta ponderación BCE/Dice, o mayor resolución a partir del NIfTI original. También puedes explorar el posprocesamiento de componentes aisladas o una entrada 2.5D con tres cortes vecinos en lugar de tres copias del mismo corte. Compara una modificación a la vez en validación; no utilices prueba para decidir. Estas ampliaciones son ideas, no funcionalidades adicionales implementadas en el notebook v4.
+\section*{Material de referencia}\addcontentsline{toc}{section}{Material de referencia}
+Cuaderno guiado del Taller 17 y presentación \texttt{taller17\_segmentacion\_tc.pdf}. Referencias incluidas en los materiales: Ronneberger et al. (2015), U-Net; Isensee et al. (2021), nnU-Net; Antonelli et al. (2022), Medical Segmentation Decathlon. Documentación de PyTorch y Segmentation Models PyTorch. Los datos MSD se atribuyen al conjunto Task09 Spleen bajo CC BY-SA 4.0, según el cuaderno.
+\end{document}
